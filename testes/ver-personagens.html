@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><title>Teste: personagens</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#4f9a3c;overflow:hidden}canvas{display:block}#i{position:fixed;left:10px;top:8px;font:14px sans-serif;color:#fff}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.min.js","three/addons/BufferGeometryUtils.js":"../vendor/addons/BufferGeometryUtils.js"}}</script>
+<div id="i"></div>
+<script type="module">
+// Parâmetros: ?cena=todos|macaco|inimigos|multidao &cam=perto|jogo|topo|costas &estado=parado|corre|ataca|morre &t=segundos (congela) &ang=graus
+import * as THREE from 'three';
+import { criarMacaco, criarEngravatado } from '../js/personagens.js';
+const q = new URLSearchParams(location.search), cena = q.get('cena') || 'todos', cam = q.get('cam') || 'perto', estado = q.get('estado') || 'parado', ang = (+q.get('ang') || 0) * Math.PI / 180;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setSize(innerWidth, innerHeight); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+r.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(r.domElement);
+const c = new THREE.Scene(); c.background = new THREE.Color('#5fae45');
+c.add(new THREE.HemisphereLight('#dff1ff', '#6b8a45', 1.6));
+const sol = new THREE.DirectionalLight('#fff0d0', 3); sol.position.set(-4, 9, 5); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048);
+Object.assign(sol.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 }); sol.shadow.normalBias = 0.03; c.add(sol);
+const chao = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: '#5fae45', roughness: 1 })); chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; c.add(chao);
+const lista = [], poe = (p, x, z, a = ang) => { p.grupo.position.set(x, 0, z); p.grupo.rotation.y = a; c.add(p.grupo); lista.push(p); };
+const macaco = () => {
+  const m = criarMacaco(), arma = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ color: '#39424e', roughness: 0.5 }), am = new THREE.MeshStandardMaterial({ color: '#ffb52e' });
+  const add = (g, k, y, z) => { const o = new THREE.Mesh(g, k); o.position.set(0, y, z); o.castShadow = true; arma.add(o); };
+  add(new THREE.BoxGeometry(0.12, 0.14, 0.4), mat, 0.06, 0.12); add(new THREE.BoxGeometry(0.08, 0.08, 0.35), am, 0.08, 0.42);
+  m.mao.add(arma); return m;
+};
+if (cena === 'todos') { poe(macaco(), -1.9, 0); poe(criarEngravatado('comum'), -0.6, 0); poe(criarEngravatado('corredor'), 0.6, 0); poe(criarEngravatado('chefe'), 1.9, 0); }
+if (cena === 'macaco') poe(macaco(), 0, 0);
+if (cena === 'inimigos') { poe(criarEngravatado('corredor'), -1.1, 0); poe(criarEngravatado('comum'), 0, 0); poe(criarEngravatado('chefe'), 1.2, 0); }
+if (cena === 'multidao') {
+  poe(macaco(), 0, 0);
+  for (let i = 0; i < 26; i++) { const a = i * 2.4, d = 2.2 + i * 0.16, x = Math.sin(a) * d, z = Math.cos(a) * d, p = criarEngravatado(i % 13 === 5 ? 'chefe' : i % 4 === 1 ? 'corredor' : 'comum'); poe(p, x, z, Math.atan2(-x, -z)); if (i % 13 === 5) p.grupo.scale.setScalar(1.9); }
+}
+const largo = cena === 'todos' || cena === 'inimigos';
+const k = new THREE.PerspectiveCamera(cam === 'jogo' || cam === 'topo' ? 78 : 30, innerWidth / innerHeight, 0.1, 100);
+if (cam === 'perto') { k.position.set(0, 2.2, largo ? 8.5 : 4.6); k.lookAt(0, 0.68, 0); }
+if (cam === 'costas') { k.position.set(largo ? 0 : 1.8, 2.4, largo ? -8.5 : -4.2); k.lookAt(0, 0.7, 0); }
+if (cam === 'jogo') { k.position.set(0, 10.5, 6.6); k.lookAt(0, 0, 0); if (q.get('zoom')) k.setViewOffset(innerWidth * +q.get('zoom'), innerHeight * +q.get('zoom'), innerWidth * (+q.get('zoom') - 1) / 2, innerHeight * (+q.get('zoom') - 1) / 2, innerWidth, innerHeight); }
+const e = { vel: 0, atirou: false, dano: false, morto: false, tempoMorto: 0, atacando: 0 };
+let t = 0;
+function passo(dt) {
+  t += dt; e.vel = estado === 'corre' || estado === 'ataca' ? 1 : 0; e.atacando = estado === 'ataca' ? 1 : 0;
+  e.atirou = (estado === 'ataca' || estado === 'atira') && Math.floor(t * 6) !== Math.floor((t - dt) * 6);
+  if (estado === 'morre') { e.tempoMorto = q.has('t') ? t : t % 2.4; e.morto = q.has('t') || t % 2.4 > 0.02; }
+  for (const p of lista) p.animar(dt, e);
+}
+if (q.has('t')) { for (let i = 0; i < Math.round(+q.get('t') * 60); i++) passo(1 / 60); if (q.has('clarao')) lista.at(-2).piscar?.(); r.render(c, k); window.pronto = true; }
+else { let a = performance.now(); r.setAnimationLoop((n) => { passo(Math.min(0.05, (n - a) / 1000)); a = n; r.render(c, k); window.pronto = true; }); }
+window.info = r.info; document.getElementById('i').textContent = `${r.info.render.calls} chamadas, ${r.info.render.triangles} triângulos`;
+</script></html>
