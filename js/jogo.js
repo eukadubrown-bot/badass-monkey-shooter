@@ -24,7 +24,7 @@ const { camera } = visao;
 const mundo = criarMundo(cena, semente);
 const efeitos = criarEfeitos(cena);
 const tiros = criarTiros(cena); tiros.efeitos = efeitos;
-const itens = criarItens(cena);
+const itens = criarItens(cena); itens.efeitos = efeitos;
 const inimigos = criarInimigos(cena, efeitos);
 const painel = criarPainel();
 
@@ -252,5 +252,5 @@ painel.telaInicio(lerRecorde(), comecar);
 document.addEventListener('visibilitychange', () => { if (document.hidden && jogo.fase === 'jogando') pausar(true); });
 requestAnimationFrame(quadro);
 
-if (parametros.has('teste')) window.__jogo = { jogo, pos, inimigos, itens, tiros, mundo, visao, estado, pegar, atualizar, CFG };
+if (parametros.has('teste')) window.__jogo = { jogo, pos, inimigos, itens, tiros, mundo, visao, estado, pegar, atualizar, vestirArma, idsArmas: ORDEM, CFG };
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

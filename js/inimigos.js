@@ -63,7 +63,7 @@ export function criarInimigos(cena, efeitos) {
       i.modelo.piscar();
       if (i.vida > 0) return false;
       i.vivo = false; i.e.morto = true; i.e.atacando = 0;
-      efeitos.confete(i.pos, dx, dz);
+      efeitos.confete(i.pos, dx, dz, i.tipo === 'chefe' ? 1.8 : 1);
       return true;
     },
 
