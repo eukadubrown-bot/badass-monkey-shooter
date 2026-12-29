@@ -4,4 +4,38 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Teste: mundo</title>
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#123}canvas{display:block}#i{position:fixed;left:8px;top:8px;font:12px monospace;color:#fff;background:#0006;padding:4px 8px}</style>
+</head>
+<body><div id="i"></div>
+<!-- ?x=&z=&semente=&anda=1 (setas movem; anda=1 caminha sozinho), &info=0 esconde o texto -->
+<script type="module">
+import * as THREE from '../vendor/three.module.min.js';
+import { criarMundo } from '../js/mundo.js';
+import { CFG } from '../js/config.js';
+const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? +q.get(k) : d);
+const r = new THREE.WebGLRenderer({ antialias: true });
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1;
+document.body.appendChild(r.domElement);
+const cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(CFG.camera.fov, 1, 0.1, 200);
+const t0 = performance.now(), mundo = criarMundo(cena, num('semente', 7)), msCriar = performance.now() - t0;
+const pos = new THREE.Vector3(num('x', 0), 0, num('z', 0));
+const boneco = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 0.6, 6, 14), new THREE.MeshStandardMaterial({ color: '#ff7a2a', roughness: 0.8 }));
+boneco.castShadow = true; cena.add(boneco);
+function mira() { cam.position.set(pos.x, CFG.camera.altura, pos.z + CFG.camera.recuo); cam.lookAt(pos.x, 0, pos.z); boneco.position.set(pos.x, 0.7, pos.z); }
+function tamanho() { r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
+addEventListener('resize', tamanho); tamanho();
+let t = num('t', 3);
+function quadro(dt) { t += dt; mira(); mundo.atualizar(pos, dt, t, cam); r.render(cena, cam); }
+const tecla = {}; addEventListener('keydown', (e) => (tecla[e.key] = 1)); addEventListener('keyup', (e) => (tecla[e.key] = 0));
+Object.assign(window, { THREE, r, cena, cam, mundo, pos, quadro, mira, msCriar, criarMundo });
+let antes = performance.now();
+function laco(agora) {
+  const dt = Math.min(0.05, (agora - antes) / 1000); antes = agora;
+  pos.x += ((tecla.ArrowRight || 0) - (tecla.ArrowLeft || 0)) * 6.2 * dt; pos.z += ((tecla.ArrowDown || 0) - (tecla.ArrowUp || 0) - (q.has('anda') ? 1 : 0)) * 6.2 * dt;
+  mundo.colidir(pos, 0.4); quadro(dt);
+  if (q.get('info') !== '0') document.getElementById('i').textContent = `${pos.x.toFixed(0)}, ${pos.z.toFixed(0)} ${mundo.bioma(pos.x, pos.z)} | ${r.info.render.calls} chamadas, ${(r.info.render.triangles / 1000).toFixed(0)} mil tri`;
+  requestAnimationFrame(laco);
+}
+if (q.has('parado')) { mundo.colidir(pos, 0.4); quadro(0); quadro(0); document.getElementById('i').style.display = 'none'; window.pronto = 1; } else requestAnimationFrame(laco);
+</script>
 </body></html>
