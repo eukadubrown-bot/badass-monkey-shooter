@@ -1,6 +1,6 @@
 // Aumente a versão a cada publicação. Rede primeiro: com internet, a versão nova aparece na hora;
 // sem internet, vale a última cópia guardada.
-const VERSAO = 2;
+const VERSAO = 3;
 const PREFIXO = 'badass-monkey-'; // há outros jogos nesta mesma origem: só mexemos nos nossos caches
 const CACHE = PREFIXO + 'v' + VERSAO;
 const ARQUIVOS = [

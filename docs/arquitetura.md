@@ -27,7 +27,7 @@ Jogo estático, sem build: módulos ES, Three.js em `vendor/` (importado por cam
 ### personagens.js
 ```js
 export function criarMacaco() // -> { grupo: Object3D, mao: Object3D, animar(dt, e), reiniciar() }
-//  e = { vel: 0..1, atirou: bool (só no quadro do tiro), dano: bool (só no quadro), morto: bool, tempoMorto: s }
+//  e = { vel: 0..1, corrida: 0..1, salto: 0..1 (ou -1 no chão), atirou: bool (só no quadro do tiro), dano: bool (só no quadro), morto: bool, tempoMorto: s }
 //  `mao`: âncora na mão, onde a arma é pendurada (frente da arma = +Z do macaco); a arma fica à frente do corpo, bem visível de cima.
 export function criarEngravatado(variante) // variante: 'comum' | 'corredor' | 'chefe'
 //  -> { grupo, animar(dt, e), piscar(), reiniciar() }
@@ -63,8 +63,8 @@ export const som // { iniciar() (no 1º toque), tocar(nome, {volume, ritmo}?), m
 ### painel.js
 ```js
 export function criarPainel() // monta o DOM dentro de #painel
-// -> { vida(atual, max), pontos(n), distancia(m), armas(lista: [{id,nome,cor,municao}], indice), aviso(texto, sub), dano(),
+// -> { vida(atual, max), folego(0..1, correndo, cansado), pontos(n), distancia(m), armas(lista: [{id,nome,cor,municao}], indice), aviso(texto, sub), dano(),
 //      telaInicio(recorde, aoJogar), telaFim({pontos, recorde, distancia, abates, novoRecorde}, aoJogar), pausa(bool, aoContinuar), esconderTelas(), toque(bool), somBotao(aoAlternar, mudo) }
-//  Elementos de toque criados aqui, com ids fixos: #tq-alavanca (e filho #tq-pino), #tq-atirar, #tq-anterior, #tq-proxima. `toque(true)` os mostra.
+//  Elementos de toque criados aqui, com ids fixos: #tq-alavanca (e filho #tq-pino), #tq-atirar, #tq-saltar, #tq-correr, #tq-anterior, #tq-proxima. `toque(true)` os mostra.
 ```
-Controles: setas andam (o macaco olha para onde anda), **W** atira, **A**/**D** trocam de arma, Esc/P pausa, M som.
+Controles: setas andam (o macaco olha para onde anda), **W** atira, **A**/**D** trocam de arma, **S** ou seta 2× salta, **Espaço** corre, Esc/P pausa, M som.

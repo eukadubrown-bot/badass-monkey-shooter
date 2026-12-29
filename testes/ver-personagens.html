@@ -38,7 +38,7 @@ if (cam === 'jogo') { k.position.set(0, 10.5, 6.6); k.lookAt(0, 0, 0); if (q.get
 const e = { vel: 0, atirou: false, dano: false, morto: false, tempoMorto: 0, atacando: 0 };
 let t = 0;
 function passo(dt) {
-  t += dt; e.vel = estado === 'corre' || estado === 'ataca' ? 1 : 0; e.atacando = estado === 'ataca' ? 1 : 0;
+  t += dt; e.vel = ['corre', 'ataca', 'dispara'].includes(estado) ? 1 : 0; e.corrida = estado === 'dispara' ? 1 : 0; e.salto = estado === 'salta' ? (q.has('t') ? t / 0.58 : (t % 1.2) / 0.58) : -1; if (e.salto > 1) e.salto = -1; e.atacando = estado === 'ataca' ? 1 : 0;
   e.atirou = (estado === 'ataca' || estado === 'atira') && Math.floor(t * 6) !== Math.floor((t - dt) * 6);
   if (estado === 'morre') { e.tempoMorto = q.has('t') ? t : t % 2.4; e.morto = q.has('t') || t % 2.4 > 0.02; }
   for (const p of lista) p.animar(dt, e);

@@ -83,13 +83,17 @@ const ALTO_FALANTE = svg('0 0 32 32', `<path d="M4 12 H9 L17 5.5 V26.5 L9 20 H4Z
   <g class="cortado" fill="none" stroke="#ff7a6b" stroke-width="3.4" stroke-linecap="round"><path d="M22 12 L29 20 M29 12 L22 20"/></g>`);
 const PAUSA = svg('0 0 32 32', '<path d="M11 7 V25 M21 7 V25" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>');
 
+const PULO = svg('0 0 64 64', '<g fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 48 Q30 4 52 40"/><path d="M53 22 V42 H33"/></g>');
+const RAIO = svg('0 0 64 64', '<path d="M37 5 L13 36 H29 L25 59 L51 26 H34Z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>');
+
 /** Rosto do macaco (512x512), usado no cartaz e nos ícones do aplicativo. */
 export const ROSTO = `<g stroke="${O}" stroke-width="13" stroke-linejoin="round" stroke-linecap="round">
   <path d="M404 158 Q470 120 492 146 Q486 176 420 186Z" fill="#c4211f"/><path d="M404 172 Q474 190 476 226 Q444 238 398 194Z" fill="#e5322d"/>
   <circle cx="82" cy="268" r="58" fill="#8a4a22"/><circle cx="430" cy="268" r="58" fill="#8a4a22"/>
   <circle cx="84" cy="270" r="29" fill="#f3b98a" stroke-width="9"/><circle cx="428" cy="270" r="29" fill="#f3b98a" stroke-width="9"/>
-  <path d="M216 76 Q206 34 232 20 Q232 42 250 50 Q258 22 288 16 Q276 40 296 76Z" fill="#6e3817"/>
   <path d="M256 62 C366 62 426 140 426 250 C426 372 356 452 256 452 C156 452 86 372 86 250 C86 140 146 62 256 62Z" fill="#9a5528"/>
+  <path d="M146 126 Q174 78 256 76 Q338 78 366 126 Q256 158 146 126Z" fill="#ab632f" stroke="none"/>
+  <g fill="#54290f" stroke="none"><circle cx="216" cy="98" r="8"/><circle cx="256" cy="94" r="8"/><circle cx="296" cy="98" r="8"/><circle cx="212" cy="122" r="8"/><circle cx="256" cy="120" r="8"/><circle cx="300" cy="122" r="8"/></g>
   <path d="M256 236 C222 186 128 190 128 272 C128 300 140 318 152 332 C150 396 194 430 256 430 C318 430 362 396 360 332 C372 318 384 300 384 272 C384 190 290 186 256 236Z" fill="#ffcf9f" stroke-width="9"/>
   <path d="M97 190 Q104 146 128 118 Q256 158 384 118 Q408 146 415 190 Q256 228 97 190Z" fill="#e5322d"/>
   <path d="M130 146 Q256 182 382 146" fill="none" stroke="#ff7a5c" stroke-width="11"/>
@@ -143,12 +147,16 @@ const COMANDOS = `
   <ul class="comandos so-teclado">
     <li><span class="setas"><kbd>${SETA(-90)}</kbd><kbd>${SETA(0)}</kbd><kbd>${SETA(180)}</kbd><kbd>${SETA(90)}</kbd></span><b>anda</b></li>
     <li><span><kbd class="forte">W</kbd></span><b>atira</b></li>
+    <li><span><kbd>S</kbd></span><b>salta (ou seta 2×)</b></li>
+    <li><span><kbd>espaço</kbd></span><b>corre</b></li>
     <li><span><kbd>A</kbd><kbd>D</kbd></span><b>troca de arma</b></li>
     <li><span><kbd>P</kbd></span><b>pausa</b></li>
   </ul>
   <ul class="comandos so-toque">
     <li><span><i class="mini alav"></i></span><b>anda</b></li>
     <li><span><i class="mini tiro">${MIRA}</i></span><b>atira</b></li>
+    <li><span><i class="mini gesto">${PULO}</i></span><b>salta</b></li>
+    <li><span><i class="mini gesto">${RAIO}</i></span><b>corre</b></li>
     <li><span><i class="mini troca">${VIRAR(-1)}${VIRAR(1)}</i></span><b>troca de arma</b></li>
   </ul>`;
 
@@ -160,6 +168,7 @@ export function criarPainel() {
     <div class="pn-dano" aria-hidden="true"></div>
     <div class="pn-hud">
       <div class="pn-vida" role="img"></div>
+      <div class="pn-folego" role="img" aria-label="Fôlego">${RAIO}<div><i></i></div></div>
       <div class="pn-placar"><div class="pn-pontos">0</div><div class="pn-metros">0 m</div></div>
       <div class="pn-arsenal"><div class="pn-nome"></div>
         <div class="pn-barra"><kbd class="dica">A</kbd><div class="pn-armas"></div><kbd class="dica">D</kbd></div></div>
@@ -168,6 +177,8 @@ export function criarPainel() {
     <div class="pn-toque">
       <div id="tq-alavanca"><div id="tq-pino"></div></div>
       <button id="tq-atirar" type="button" tabindex="-1" aria-label="Atirar">${MIRA}</button>
+      <button id="tq-saltar" type="button" tabindex="-1" aria-label="Saltar">${PULO}</button>
+      <button id="tq-correr" type="button" tabindex="-1" aria-label="Correr">${RAIO}</button>
       <button id="tq-anterior" type="button" tabindex="-1" aria-label="Arma anterior">${VIRAR(-1)}</button>
       <button id="tq-proxima" type="button" tabindex="-1" aria-label="Próxima arma">${VIRAR(1)}</button>
     </div>
@@ -200,6 +211,15 @@ export function criarPainel() {
     elVida.classList.toggle('ultima', atual === 1);
     elVida.setAttribute('aria-label', `Vida: ${atual} de ${max}`);
     vidaAtual = atual; vidaMax = max;
+  }
+  const elFolego = $('.pn-folego'), elNivel = $('.pn-folego i'), elCorrer = $('#tq-correr');
+  let nivelAtual = -1, modoFolego = '';
+  function folego(nivel, correndo, cansado) {
+    nivel = Math.round(nivel * 100) / 100;
+    if (nivel !== nivelAtual) { nivelAtual = nivel; elNivel.style.transform = `scaleX(${nivel})`; }
+    const modo = correndo ? 'correndo' : cansado ? 'cansado' : '';
+    if (modo === modoFolego) return;
+    modoFolego = modo; elFolego.className = `pn-folego ${modo}`; elCorrer.classList.toggle('ativo', correndo);
   }
   function pontos(n) {
     if (n === pontosAtual) return;
@@ -334,5 +354,5 @@ export function criarPainel() {
     elSom.title = mudo ? 'Ligar o som (M)' : 'Desligar o som (M)';
   }
 
-  return { vida, pontos, distancia, armas, aviso, dano, telaInicio, telaFim, pausa, esconderTelas, toque, somBotao };
+  return { vida, folego, pontos, distancia, armas, aviso, dano, telaInicio, telaFim, pausa, esconderTelas, toque, somBotao };
 }

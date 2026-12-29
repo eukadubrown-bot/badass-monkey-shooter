@@ -3,6 +3,7 @@
 // presas a ossos. Um personagem = 1 draw call (+1 na sombra). Geometria, material e matrizes de
 // repouso são compartilhados entre as instâncias; só os ossos são de cada uma.
 import * as THREE from '../vendor/three.module.min.js';
+import { CFG } from './config.js';
 import { mergeGeometries } from '../vendor/addons/BufferGeometryUtils.js';
 
 const PI = Math.PI;
@@ -143,7 +144,7 @@ class Oficina {
     const baixo = op.baixo ?? 0.18, k = new THREE.Color();
     for (let v = 0; v < n; v++) {
       const t = g.attributes.uv.getX(v);
-      k.copy(c2 && op.quando(t) ? c2 : c);
+      k.copy(c2 && op.quando(t, g.attributes.position, v) ? c2 : c);
       const f = 1 - baixo * (0.5 - 0.5 * g.attributes.normal.getY(v)); // oclusão falsa: por baixo é mais escuro
       cv[v * 3] = k.r * f; cv[v * 3 + 1] = k.g * f; cv[v * 3 + 2] = k.b * f ** (this.quente ? 1.2 : 0.8); // sombra quente no pelo, azulada na porcelana
       if (op.cadeia) { // corrente de ossos ao longo do tubo, com pesos suaves
@@ -189,6 +190,7 @@ function repouso(lista) {
 
 // ================================================================ MACACO
 const PELO = '#b8611f', PELO_ESC = '#7a3a12', CREME = '#ffe2ae', ROSA = '#f7a883', VERM = '#ee2430', VERM_ESC = '#c01426', PRETO = '#17110f', OURO = '#ffc42e', COURO = '#5a3218';
+const MANTO = '#ff9a12', MANTO_ESC = '#d9620c', FAIXA_PANO = '#f4ead6', CONTA = '#7a1f16';
 const RABO = ['rabo1', 'rabo2', 'rabo3', 'rabo4', 'rabo5'], FITA_E = ['fitaE1', 'fitaE2', 'fitaE3'], FITA_D = ['fitaD1', 'fitaD2', 'fitaD3'];
 let moldeMacaco;
 function fazerMacaco() {
@@ -199,32 +201,48 @@ function fazerMacaco() {
     bracoE: ['corpo', 0.22, 0.63, 0], bracoD: ['corpo', -0.22, 0.63, 0.02],
     cabeca: ['corpo', 0, 0.68, 0],
     olhos: ['cabeca', 0, 1.0, 0.3], xis: ['cabeca', 0, 1.0, 0.3], sobr: ['cabeca', 0, 1.1, 0.33],
+    saia: ['corpo', 0, 0.4, 0],
     rabo1: ['corpo', 0, 0.4, -0.17], rabo2: ['rabo1', 0, 0.33, -0.4], rabo3: ['rabo2', 0, 0.46, -0.64], rabo4: ['rabo3', 0, 0.71, -0.72], rabo5: ['rabo4', 0, 0.9, -0.6],
     fitaE1: ['cabeca', 0.03, 1.1, -0.36], fitaE2: ['fitaE1', 0.09, 1.09, -0.5], fitaE3: ['fitaE2', 0.14, 1.04, -0.64],
     fitaD1: ['cabeca', -0.03, 1.1, -0.36], fitaD2: ['fitaD1', -0.08, 1.05, -0.48], fitaD3: ['fitaD2', -0.12, 0.97, -0.58],
   }, true);
   // Tronco e barriga
   const T = { c: [0, 0.48, 0], r: [0.25, 0.27, 0.215] }, B = { c: [0, 0.465, 0.05], r: [0.185, 0.215, 0.2] };
-  of.poe('corpo', almofada(...T.r, 2.15, 24), PELO, [0, 0.16, 0]);
-  of.poe('corpo', almofada(...B.r, 2.1, 22), CREME, [0, 0.145, 0.05]);
-  // Cinto de munição cruzado, com balas douradas
+  // Manto xaolin: cobre o ombro esquerdo e deixa o direito (o da arma) de fora. O colar esconde a divisa.
+  const coberto = { cor2: MANTO, quando: (_, p, v) => p.getY(v) - 0.5 < 0.877 * p.getX(v) };
+  of.poe('corpo', almofada(...T.r, 2.15, 48), PELO, [0, 0.16, 0], coberto);
+  of.poe('corpo', almofada(...B.r, 2.1, 44), CREME, [0, 0.145, 0.05], coberto);
+  // Colar de contas de monge, cruzado como bandoleira
   const plano = planoCorreia([0, 0.5, 0], 0.72, [T, B]);
-  const cinto = correia(plano, 0.045, 0.016); cinto.translate(0, -0.32, 0);
-  of.poe('corpo', cinto, COURO);
-  for (let i = 0; i < 22; i++) {
-    const w = (i / 22) * 2 * PI, q = plano(w, 0.022);
-    if (Math.abs(Math.cos(w)) > 0.93) continue;
-    const bala = almofada(0.018, 0.05, 0.018, 2.6, 8);
-    of.poe('corpo', bala, OURO, [q.p[0], q.p[1] - 0.32, q.p[2]], { r: [0, 0, 0.72], lustro: 0.75 });
+  const gola = correia(plano, 0.05, 0.014); gola.translate(0, -0.32, 0);
+  of.poe('corpo', gola, MANTO_ESC);
+  for (let i = 0; i < 20; i++) {
+    const w = (i / 20) * 2 * PI, q = plano(w, 0.03), grande = i % 5 === 0;
+    if (Math.abs(Math.cos(w)) > 0.95) continue;
+    of.poe('corpo', almofada(grande ? 0.05 : 0.041, grande ? 0.05 : 0.041, grande ? 0.05 : 0.041, 2, 10), grande ? OURO : CONTA, [q.p[0], q.p[1] - 0.32, q.p[2]], { lustro: 0.7 });
   }
+  // Saia do manto, faixa na cintura e nó com pontas
+  const barra = [[0.215, 0.05], [0.262, 0.0], [0.29, -0.08], [0.325, -0.165], [0.33, -0.18], [0.3, -0.175], [0.25, -0.06]].map((p) => new THREE.Vector2(...p));
+  const saia = new THREE.LatheGeometry(barra.reverse(), 36), ps = saia.attributes.position;
+  for (let v = 0; v < ps.count; v++) { // pregas
+    const x = ps.getX(v), z = ps.getZ(v), f = 1 + 0.05 * limitar(-ps.getY(v) / 0.18, 0, 1) * Math.cos(Math.atan2(x, z) * 9);
+    ps.setX(v, x * f); ps.setZ(v, z * f * 0.95);
+  }
+  saia.computeVertexNormals();
+  of.poe('saia', saia, MANTO, [0, 0, 0], { baixo: 0.3 });
+  of.poe('saia', new THREE.TorusGeometry(0.236, 0.042, 10, 32).rotateX(PI / 2).scale(1, 1.15, 0.93), VERM, [0, 0.03, 0.005]);
+  of.poe('saia', almofada(0.06, 0.05, 0.04, 2.2, 12), VERM, [0.11, 0.03, 0.235]);
+  for (const [x, c] of [[0.1, VERM], [0.155, VERM_ESC]]) of.poe('saia', tubo([[x, 0.02, 0.245], [x + 0.01, -0.08, 0.3], [x + 0.02, -0.19, 0.33]], 0.032, 0.012, 5, 8, [1, 0, 0], 0.08), c);
   // Pernas e pezões
   for (const [n, s] of [['pernaE', 1], ['pernaD', -1]]) {
-    of.poe(n, tubo([[0, 0.04, 0], [0, -0.1, 0.01], [0, -0.24, 0]], 0.092, 0.092, 4, 12, [1, 0, 0], 0.3), PELO);
+    of.poe(n, tubo([[0, 0.04, 0], [0, -0.1, 0.01], [0, -0.24, 0]], 0.092, 0.092, 10, 12, [1, 0, 0], 0.3), MANTO_ESC, [0, 0, 0], { cor2: FAIXA_PANO, quando: (t) => t > 0.4 });
+    for (const y of [-0.12, -0.17]) of.poe(n, new THREE.TorusGeometry(0.091, 0.012, 6, 18).rotateX(PI / 2), COURO, [0, y, 0.01]); // ataduras
     of.poe(n, almofada(0.105, 0.065, 0.16, 2.2, 14), CREME, [s * 0.015, -0.235, 0.06], { r: [0, s * 0.18, 0] });
     for (let d = -1; d <= 1; d++) of.poe(n, almofada(0.036, 0.036, 0.042, 2, 8), CREME, [s * 0.045 + d * 0.058, -0.24, 0.195 - Math.abs(d) * 0.018]);
   }
   // Braço esquerdo pendurado; direito esticado à frente, longe o bastante para aparecer de cima
-  of.poe('bracoE', tubo([[-0.03, 0.02, 0], [0.09, -0.08, 0.02], [0.13, -0.24, 0.05]], 0.07, 0.07, 6, 12, [0, 0, 1], 0.2), PELO);
+  of.poe('bracoE', tubo([[-0.03, 0.02, 0], [0.09, -0.08, 0.02], [0.13, -0.24, 0.05]], 0.07, 0.07, 10, 12, [0, 0, 1], 0.2), PELO, [0, 0, 0], { cor2: FAIXA_PANO, quando: (t) => t > 0.66 });
+  of.poe('bracoE', tubo([[-0.04, 0.03, 0], [0.07, -0.05, 0.015], [0.115, -0.15, 0.03]], (t) => 0.082 + 0.03 * t, undefined, 6, 14, [0, 0, 1], 0.12), MANTO);
   of.poe('bracoE', almofada(0.082, 0.085, 0.082, 2, 14), CREME, [0.14, -0.29, 0.06]);
   of.poe('bracoE', almofada(0.034, 0.05, 0.034, 2, 8), CREME, [0.085, -0.28, 0.12], { r: [0.4, 0, -0.5] });
   of.poe('bracoD', tubo([[0.05, -0.01, -0.02], [-0.07, -0.03, 0.14], [-0.12, 0.0, 0.32], [-0.12, 0.02, 0.47]], 0.07, 0.07, 8, 12, [1, 0, 0], 0.14), PELO);
@@ -232,7 +250,7 @@ function fazerMacaco() {
   of.poe('bracoD', almofada(0.085, 0.08, 0.085, 2.2, 14), CREME, [-0.12, 0.02, 0.52]);
   // Cabeção
   const C = [0, 0.29, 0]; // centro da cabeça em relação ao osso (y absoluto 0,97)
-  of.poe('cabeca', almofada(0.375, 0.325, 0.335, 2.15, 32), PELO, C);
+  of.poe('cabeca', almofada(0.375, 0.325, 0.335, 2.15, 40), PELO, C, { cor2: '#c57030', quando: (_, p, v) => p.getY(v) > 1.11 + 0.1 * p.getZ(v) }); // topo raspado
   for (const s of [1, -1]) {
     of.poe('cabeca', almofada(0.165, 0.17, 0.07, 2.1, 20), PELO, [s * 0.42, 0.35, -0.03], { r: [-0.35, s * 0.25, 0] });
     of.poe('cabeca', almofada(0.112, 0.118, 0.05, 2.1, 16), ROSA, [s * 0.43, 0.362, 0.008], { r: [-0.35, s * 0.25, 0] });
@@ -259,9 +277,10 @@ function fazerMacaco() {
   const faixa = new THREE.LatheGeometry(perfil, 40); faixa.scale(0.378, 1, 0.345);
   of.poe('cabeca', faixa, VERM, C, { r: [-0.1, 0, 0] });
   of.poe('cabeca', almofada(0.062, 0.055, 0.045, 2.2, 12), VERM, [0, 0.42, -0.355]);
-  // Tufo de cabelo
-  for (const [x, z, a, alt] of [[0, 0.03, 0, 0.2], [0.075, 0.0, 0.55, 0.15], [-0.075, 0.0, -0.55, 0.15], [0.03, -0.09, 0.2, 0.15], [-0.035, -0.1, -0.25, 0.13]]) {
-    of.poe('cabeca', tubo([[0, -0.05, 0], [0.02 * a, alt * 0.45, -0.015], [0.09 * a, alt * 0.85, 0.02], [0.17 * a, alt, 0.085]], (t) => 0.058 * (1 - t * 0.72), undefined, 7, 9, [1, 0, 0], 0.1), PELO_ESC, [x, 0.6, z]);
+  // Cabeça raspada de monge, com as seis marcas
+  for (const x of [-0.06, 0.06]) for (const z of [0.105, 0.01, -0.085]) {
+    const y = 0.29 + 0.325 * (1 - Math.abs(x / 0.375) ** 2.15 - Math.abs(z / 0.335) ** 2.15) ** (1 / 2.15);
+    of.poe('cabeca', almofada(0.02, 0.006, 0.02, 2, 10), '#5a2a0e', [x, y, z], { r: [z * 1.1, 0, -x], baixo: 0 });
   }
   // Rabo e pontas da faixa: correntes de ossos
   const pAbs = (n) => { const o = of.ossos[n], r = of.ossos.raiz; return [o[1] - r[1], o[2] - r[2], o[3] - r[3]]; };
@@ -279,10 +298,10 @@ export function criarMacaco() {
   const mao = new THREE.Object3D(); mao.name = 'mao';
   mao.position.set(-0.12, 0.03, 0.55); b.bracoD.add(mao);
   const rabo = RABO.map((n) => b[n]), fitas = [FITA_E.map((n) => b[n]), FITA_D.map((n) => b[n])];
-  let rel = 0, fase = 0, v = 0, recuo = 0, tranco = 0, clarao = 0, pisca = 2, mortoAntes = false;
+  let rel = 0, fase = 0, v = 0, recuo = 0, tranco = 0, clarao = 0, pisca = 2, mortoAntes = false, cor = 0, ar = 0, arco = 0;
 
   function reiniciar() {
-    rel = fase = v = recuo = tranco = clarao = 0; pisca = 2; mortoAntes = false;
+    rel = fase = v = recuo = tranco = clarao = cor = ar = arco = 0; pisca = 2; mortoAntes = false;
     malha.material = matMassinha; repouso(lista); b.xis.scale.setScalar(0.0001);
   }
 
@@ -292,7 +311,7 @@ export function criarMacaco() {
     mortoAntes = morto;
     rel += dt;
     v += ((morto ? 0 : limitar(e.vel || 0, 0, 1)) - v) * (1 - Math.exp(-12 * dt));
-    fase += dt * 12.5 * (0.35 + 0.65 * v) * (v > 0.02 ? 1 : 0);
+    fase += dt * 12.5 * (1 + 0.45 * cor) * (0.35 + 0.65 * v) * (v > 0.02 ? 1 : 0);
     if (e.atirou) recuo = 1;
     if (e.dano) { tranco = 1; clarao = 0.09; }
     recuo *= Math.exp(-15 * dt); tranco *= Math.exp(-7 * dt); clarao -= dt;
@@ -331,6 +350,33 @@ export function criarMacaco() {
     b.sobr.position.y = b.sobr.userData.y - 0.022 * recuo - 0.025 * (1 - fecho) + 0.05 * tranco;
     b.sobr.rotation.z = 0.05 * Math.sin(rel * 0.9);
     b.xis.scale.setScalar(0.0001);
+
+    // Corrida: corpo lançado à frente, braço livre para trás, passada larga
+    cor += ((morto ? 0 : e.corrida || 0) - cor) * (1 - Math.exp(-10 * dt));
+    b.saia.rotation.set(0.12 * v * Math.sin(fase * 2) - incl * 0.6, 0, 0.05 * v * s);
+    b.saia.scale.set(1 + 0.06 * v * pulo, 1, 1 + 0.06 * v * pulo);
+    if (cor > 0.01) {
+      b.corpo.rotation.x += 0.28 * cor; b.cabeca.rotation.x -= 0.24 * cor; b.bracoD.rotation.x -= 0.28 * cor;
+      b.bracoE.rotation.x = mistura(b.bracoE.rotation.x, 1.35 + 0.12 * s, cor); b.bracoE.rotation.z = mistura(b.bracoE.rotation.z, 0.35, cor);
+      b.pernaE.rotation.x *= 1 + 0.25 * cor; b.pernaD.rotation.x *= 1 + 0.25 * cor;
+      b.sobr.position.y -= 0.012 * cor;
+    }
+    // Salto xaolin: arco com a voadora (perna esquerda esticada, direita recolhida) e o manto aberto
+    const noAr = !morto && e.salto >= 0;
+    if (noAr) arco = e.salto;
+    ar += ((noAr ? 1 : 0) - ar) * (1 - Math.exp(-(noAr ? 24 : 16) * dt));
+    if (ar > 0.01) {
+      const alt = noAr ? 4 * arco * (1 - arco) : 0, est = noAr ? 1 + 0.16 * Math.sin(Math.min(1, arco * 2.2) * PI) : 1 - 0.3 * ar;
+      b.raiz.position.y = mistura(b.raiz.position.y, alt * CFG.salto.altura / CFG.jogador.escala, noAr ? 1 : ar * 0.2);
+      b.raiz.scale.set(1 / Math.sqrt(est), est, 1 / Math.sqrt(est));
+      b.raiz.rotation.z = mistura(b.raiz.rotation.z, 0, ar);
+      b.pernaE.rotation.set(mistura(b.pernaE.rotation.x, -1.5, ar), 0, 0.12 * ar);
+      b.pernaD.rotation.set(mistura(b.pernaD.rotation.x, 0.85, ar), 0, -0.4 * ar);
+      b.pernaD.position.y += 0.1 * ar;
+      b.bracoE.rotation.set(mistura(b.bracoE.rotation.x, -0.3, ar), 0, mistura(b.bracoE.rotation.z, 1.75, ar));
+      b.saia.scale.set(1 + 0.22 * ar, 1 - 0.2 * ar, 1 + 0.22 * ar);
+      for (let f = 0; f < 2; f++) fitas[f][0].rotation.x += 0.5 * ar * (1 - 2 * arco);
+    } else { b.pernaE.rotation.z = b.pernaD.rotation.z = 0; }
 
     if (morto) { // salta girando, cai de costas, quica, perninhas para cima
       const tm = e.tempoMorto || 0, m = suave(tm / 0.12), giro = 1 - (1 - limitar(tm / 0.75, 0, 1)) ** 2, q = quica((tm - 0.3) / 0.75), ar = limitar(tm / 0.62, 0, 1);

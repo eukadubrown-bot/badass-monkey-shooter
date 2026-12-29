@@ -98,6 +98,19 @@ const SONS = {
     v.ruido({ em: 0.065, tipo: 'bandpass', f0: 2700 * r, f1: 2300, q: 4, dur: 0.04, vol: 0.6 });
     v.tom({ em: 0.065, tipo: 'triangle', f0: 540 * r, f1: 660 * r, dur: 0.07, vol: 0.24 });
   },
+  // Salto xaolin: vento da roupa e um "uá!" curto.
+  salto(v, r) {
+    v.ruido({ tipo: 'bandpass', f0: 500 * r, f1: 2400, q: 1.2, dur: 0.24, vol: 0.6, ataque: 0.05 });
+    v.tom({ tipo: 'triangle', f0: 520 * r, f1: 980 * r, dur: 0.16, vol: 0.3, vibrato: [26, 40] });
+  },
+  pouso(v, r) {
+    v.tom({ f0: 130 * r, f1: 46, dur: 0.12, vol: 0.55 });
+    v.ruido({ tipo: 'lowpass', f0: 1100 * r, f1: 300, dur: 0.09, vol: 0.32 });
+  },
+  corrida(v, r) {
+    v.ruido({ tipo: 'bandpass', f0: 380 * r, f1: 1700, q: 0.9, dur: 0.34, vol: 0.5, ataque: 0.08 });
+    v.tom({ f0: 150 * r, f1: 290 * r, dur: 0.2, vol: 0.28, ataque: 0.03 });
+  },
   vazio(v, r) {
     v.tom({ tipo: 'square', f0: 190 * r, f1: 140 * r, dur: 0.035, vol: 0.18, corte: 1500 });
     v.ruido({ tipo: 'bandpass', f0: 3000 * r, f1: 2600, q: 4, dur: 0.03, vol: 0.5 });

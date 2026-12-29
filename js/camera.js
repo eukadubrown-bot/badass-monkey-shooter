@@ -88,8 +88,14 @@ export function criarCamera(tela) {
   addEventListener('resize', redimensionar);
   redimensionar();
 
-  function posicionar(pos, dirX, dirZ, dt, seco) {
+  let abertura = 0;
+  function posicionar(pos, dirX, dirZ, dt, seco, corrida = 0) {
     const C = CFG.camera;
+    const quer = corrida * CFG.corrida.abre; // a lente abre um pouco na corrida
+    if (Math.abs(quer - abertura) > 0.01) {
+      abertura += (quer - abertura) * Math.min(1, dt * 5);
+      camera.fov = C.fov + abertura; camera.updateProjectionMatrix();
+    }
     aux.set(pos.x + dirX * C.adianta, 0, pos.z + dirZ * C.adianta);
     if (seco) alvo.copy(aux); else alvo.lerp(aux, 1 - Math.exp(-C.suavidade * dt));
     tremor = Math.max(0, tremor - dt * 2.2); dano = Math.max(0, dano - dt * 2.5);

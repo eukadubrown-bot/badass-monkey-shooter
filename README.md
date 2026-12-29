@@ -1,6 +1,6 @@
 # Badass Monkey Shooter
 
-Um macaquinho armado contra os engravatados de óculos escuros, numa selva procedural que não acaba. Visto de cima, com lente ultrawide e efeito miniatura (tilt-shift). Jogo 3D em Three.js, sem build, para computador e celular.
+Um macaquinho xaolin armado contra os engravatados de óculos escuros, numa selva procedural que não acaba. Visto de cima, com lente ultrawide e efeito miniatura (tilt-shift). Jogo 3D em Three.js, sem build, para computador e celular.
 
 **Jogar:** https://eukadubrown-bot.github.io/badass-monkey-shooter/
 
@@ -10,6 +10,8 @@ Um macaquinho armado contra os engravatados de óculos escuros, numa selva proce
 |---|---|---|
 | Andar e mirar | Setas (o macaco atira para onde olha) | Alavanca |
 | Atirar | **W** (segure) | Botão grande |
+| Saltar (no ar, as setas só viram o corpo; atirando, ele mira sozinho em quem o persegue) | **S**, ou dois toques na seta | Botão laranja |
+| Correr, enquanto houver fôlego | **Espaço** (segure) | Botão do raio (toque) |
 | Trocar de arma | **A** / **D** | Botões acima do tiro |
 | Pausa, som | Esc ou P, M | Botões na tela |
 
