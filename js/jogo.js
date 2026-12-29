@@ -29,7 +29,7 @@ const inimigos = criarInimigos(cena, efeitos);
 const painel = criarPainel();
 
 const macaco = criarMacaco();
-cena.add(macaco.grupo);
+cena.add(macaco.grupo); macaco.grupo.scale.setScalar(J.escala);
 const modelos = {};
 for (const id of ORDEM) { modelos[id] = criarModeloArma(id); modelos[id].visible = false; macaco.mao.add(modelos[id]); }
 

@@ -48,7 +48,7 @@ export function criarCamera(tela) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 0.88;
   renderer.info.autoReset = false;
 
   const camera = new THREE.PerspectiveCamera(CFG.camera.fov, 1, 0.5, 90);

@@ -5,7 +5,7 @@ Jogo estático, sem build: módulos ES, Three.js em `vendor/` (importmap: `three
 ## Convenções
 - Chão jogável plano em `y = 0`. Plano do jogo: XZ. 1 unidade ≈ a altura de um caixote; macaco com ~1,4 de altura e raio 0,4; inimigo com ~1,5 e raio 0,4.
 - Frente de todo modelo = **+Z**. Direção `ang`: `dx = sin(ang)`, `dz = cos(ang)`, `rotation.y = ang`.
-- Câmera quase de cima, ultrawide (fov ~80), a ~11 de altura e ~6 para +Z do macaco, olhando para ele. O que se lê no jogo é visto DE CIMA: cabeças grandes, silhuetas claras, contraste com o verde.
+- Câmera quase de cima, ultrawide (fov ~80), a ~9 de altura e ~6 para +Z do macaco, olhando para ele. O que se lê no jogo é visto DE CIMA: cabeças grandes, silhuetas claras, contraste com o verde.
 - `dt` em segundos (máx. 0,05), `t` = tempo de jogo em segundos.
 - Visual: brinquedo/diorama de massinha. Formas arredondadas, cores saturadas, `MeshStandardMaterial` com roughness alta, `castShadow`/`receiveShadow`. Saída em sRGB com ACES (feito em `camera.js`); cores um pouco mais claras que o desejado.
 - Celular é alvo: < 200 draw calls no total, geometrias e materiais compartilhados, nada de alocar objetos por quadro.

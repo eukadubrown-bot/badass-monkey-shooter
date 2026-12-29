@@ -1,9 +1,9 @@
 // Todos os números de ajuste do jogo ficam aqui.
 export const CFG = {
-  jogador: { velocidade: 6.2, aceleracao: 16, giro: 14, raio: 0.4, vida: 5, invencivel: 1.1, ima: 0.32 },
-  camera: { fov: 78, altura: 10.5, recuo: 6.6, adianta: 1.5, suavidade: 5 },
+  jogador: { velocidade: 6.2, aceleracao: 16, giro: 14, raio: 0.42, escala: 1.25, vida: 5, invencivel: 1.1, ima: 0.32 },
+  camera: { fov: 78, altura: 9, recuo: 5.9, adianta: 1.5, suavidade: 5 },
   // Efeito miniatura: faixa nítida em volta do macaco, desfoque e cor de brinquedo.
-  miniatura: { faixa: 0.13, transicao: 0.42, desfoque: 0.016, saturacao: 1.22, contraste: 1.07, vinheta: 0.34, barril: 0.1 },
+  miniatura: { faixa: 0.13, transicao: 0.42, desfoque: 0.016, saturacao: 1.06, contraste: 1.05, vinheta: 0.34, barril: 0.1 },
   inimigos: {
     maximo: 26, nasceMin: 12, nasceMax: 24, somem: 38,
     tipos: {
