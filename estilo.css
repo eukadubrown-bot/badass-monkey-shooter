@@ -1,0 +1,237 @@
+@font-face { font-family: 'Titan One'; src: url(assets/titan.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Baloo 2'; src: url(assets/baloo.woff2) format('woff2'); font-weight: 400 800; font-display: swap; }
+
+:root {
+  --contorno: #0b1a0f; --mata: #12301c; --folha: #2f7a3b; --banana: #ffd23f; --faixa: #e5322d; --creme: #fff4d6;
+  --st: env(safe-area-inset-top, 0px); --sr: env(safe-area-inset-right, 0px);
+  --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px);
+  --titulo: 'Titan One', 'Arial Black', sans-serif; --texto: 'Baloo 2', system-ui, sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--mata); color: var(--creme);
+  font-family: var(--texto); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none;
+  -webkit-text-size-adjust: 100%;
+}
+body { position: fixed; inset: 0; }
+#tela { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#painel { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+#painel button { font: inherit; color: inherit; border: 0; margin: 0; padding: 0; cursor: pointer; pointer-events: auto; touch-action: none; }
+#painel button:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+#painel svg { display: block; }
+#painel h2, #painel p, #painel dl, #painel dd, #painel ul { margin: 0; padding: 0; }
+#painel kbd {
+  display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 7px; border-radius: 8px;
+  font: 400 16px/1 var(--titulo); color: var(--contorno); background: var(--creme); border: 2.5px solid var(--contorno);
+  box-shadow: 0 3px 0 var(--contorno);
+}
+
+/* ---- Marcadores ---- */
+.pn-hud { position: absolute; inset: 0; transition: opacity .2s; }
+.tela-cheia .pn-hud, .com-tela .pn-arsenal { opacity: 0; }
+.pn-vida { position: absolute; top: calc(var(--st) + 14px); left: calc(var(--sl) + 14px); display: flex; }
+.banana { width: 44px; height: 44px; margin-right: -7px; filter: drop-shadow(0 3px 0 rgba(6, 18, 10, .45)); }
+.banana .vazia { display: none; fill: rgba(11, 26, 15, .5); stroke: rgba(255, 244, 214, .55); stroke-width: 2.4; stroke-dasharray: 4 4; }
+.banana.perdida .cheia { display: none; }
+.banana.perdida .vazia { display: block; }
+.pn-vida.ultima .banana:first-child { animation: pulsar .55s ease-in-out infinite alternate; }
+.pn-placar { position: absolute; top: calc(var(--st) + 12px); right: calc(var(--sr) + 78px); text-align: right; }
+.pn-pontos {
+  font: 400 34px/1 var(--titulo); color: var(--banana); transform-origin: 100% 50%; font-variant-numeric: tabular-nums;
+  -webkit-text-stroke: 7px var(--contorno); paint-order: stroke fill;
+}
+.pn-metros { margin-top: 3px; font-weight: 700; font-size: 17px; line-height: 1; -webkit-text-stroke: 4px var(--contorno); paint-order: stroke fill; }
+
+/* ---- Barra de armas ---- */
+.pn-arsenal { position: absolute; left: 0; right: 0; bottom: calc(var(--sb) + 14px); display: grid; justify-items: center; gap: 13px; }
+.pn-nome { font: 400 17px/1.1 var(--titulo); -webkit-text-stroke: 5px var(--contorno); paint-order: stroke fill; }
+.pn-barra { display: flex; align-items: center; gap: 12px; }
+.pn-armas { display: flex; gap: 7px; align-items: flex-end; }
+.arma {
+  position: relative; width: 60px; height: 60px; border-radius: 15px; background: rgba(18, 48, 28, .84);
+  border: 3px solid var(--contorno); box-shadow: 0 4px 0 var(--contorno); transition: transform .14s cubic-bezier(.3, 1.8, .5, 1);
+}
+.arma > svg { width: 54px; height: 54px; margin: -3px 0 0; opacity: .92; }
+.arma.atual { background: var(--banana); transform: translateY(-5px) scale(1.12); margin: 0 5px; z-index: 1; box-shadow: 0 4px 0 var(--contorno), inset 0 0 0 3px #fff3a0; }
+.arma.atual > svg { opacity: 1; }
+.municao {
+  position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); min-width: 30px; height: 19px; padding: 0 6px;
+  display: grid; place-items: center; border-radius: 10px; background: var(--contorno); color: var(--creme);
+  font: 800 14px/1 var(--texto); font-variant-numeric: tabular-nums;
+}
+.municao .infinito { width: 20px; height: 11px; }
+.arma.pouca .municao { background: var(--faixa); color: #fff; }
+
+/* ---- Avisos e dano ---- */
+.pn-aviso { position: absolute; left: 0; right: 0; top: 15%; display: grid; justify-items: center; }
+.com-tela .pn-aviso { display: none; }
+.faixa { display: grid; justify-items: center; animation: avisar 2.1s both; }
+.faixa strong {
+  font: 400 min(104px, calc(118vw / var(--letras)), 21vh)/1 var(--titulo); color: var(--banana); white-space: nowrap; text-align: center;
+  -webkit-text-stroke: .15em var(--contorno); paint-order: stroke fill; text-shadow: 0 .07em 0 var(--contorno);
+}
+.faixa.longa strong { font-size: min(76px, calc(200vw / var(--letras)), 15vh); white-space: normal; max-width: min(94vw, 14em); text-wrap: balance; }
+.faixa span {
+  margin-top: -2px; padding: 3px 24px 4px; font: 700 clamp(17px, 2.4vw, 25px)/1.2 var(--texto); color: #fff; background: var(--faixa);
+  border: 3px solid var(--contorno); transform: rotate(-1.5deg); border-radius: 6px;
+}
+.pn-dano {
+  position: absolute; inset: 0; opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(229, 50, 45, 0) 48%, rgba(229, 50, 45, .5) 82%, rgba(200, 20, 20, .85) 100%);
+}
+
+/* ---- Toque ---- */
+.pn-toque, #tq-pausa { display: none; }
+.com-toque .pn-toque { display: block; }
+.com-tela .pn-toque, .com-tela #tq-pausa { display: none !important; }
+#painel.com-toque .dica, #painel .sozinha .dica { display: none; }
+#tq-alavanca, .pn-toque button { position: absolute; pointer-events: auto; touch-action: none; border-radius: 50%; }
+#tq-alavanca {
+  --lado: 140px; width: var(--lado); height: var(--lado); left: calc(var(--sl) + 18px); bottom: calc(var(--sb) + 18px);
+  background: rgba(11, 26, 15, .32); border: 4px solid rgba(255, 244, 214, .5);
+}
+#tq-pino {
+  position: absolute; width: 62px; height: 62px; left: calc(50% - 31px); top: calc(50% - 31px); border-radius: 50%;
+  background: rgba(255, 210, 63, .82); border: 4px solid rgba(11, 26, 15, .75); pointer-events: none; will-change: transform;
+}
+.pn-toque button { display: grid; place-items: center; }
+.pn-toque button svg { pointer-events: none; }
+#painel #tq-atirar {
+  width: 108px; height: 108px; right: calc(var(--sr) + 24px); bottom: calc(var(--sb) + 20px);
+  background: rgba(229, 50, 45, .66); border: 4px solid rgba(11, 26, 15, .75); color: #fff; transition: transform .06s;
+}
+#tq-atirar svg { width: 62px; height: 62px; }
+#painel #tq-atirar.ativo, #painel #tq-atirar:active { background: rgba(255, 80, 60, .92); transform: scale(.93); }
+#painel #tq-anterior, #painel #tq-proxima {
+  width: 60px; height: 60px; bottom: calc(var(--sb) + 144px); background: rgba(18, 48, 28, .62); border: 3px solid rgba(255, 244, 214, .5);
+}
+#tq-anterior { right: calc(var(--sr) + 82px); }
+#tq-proxima { right: calc(var(--sr) + 14px); }
+.pn-toque button svg { max-width: 60px; }
+#tq-anterior svg, #tq-proxima svg { width: 28px; height: 28px; }
+#painel #tq-anterior:active, #painel #tq-proxima:active { background: var(--banana); color: var(--contorno); }
+/* Em pé, os controles sobem para deixar a barra de armas livre. */
+@media (orientation: portrait) {
+  #painel.com-toque #tq-alavanca { bottom: calc(var(--sb) + 122px); }
+  #painel.com-toque #tq-atirar { bottom: calc(var(--sb) + 126px); }
+  #painel.com-toque #tq-anterior, #painel.com-toque #tq-proxima { bottom: calc(var(--sb) + 248px); }
+}
+
+/* ---- Botões do canto ---- */
+.pn-cantos { position: absolute; top: calc(var(--st) + 10px); right: calc(var(--sr) + 12px); display: grid; gap: 8px; z-index: 3; }
+#painel .pn-cantos button {
+  width: 56px; height: 56px; place-items: center; border-radius: 16px; background: rgba(18, 48, 28, .72); border: 3px solid var(--contorno);
+}
+#pn-som { display: grid; order: 0; }
+.com-toque #tq-pausa { display: grid; order: 1; }
+.pn-cantos svg { width: 30px; height: 30px; }
+#pn-som .cortado, #pn-som.mudo .ondas { display: none; }
+#pn-som.mudo .cortado { display: block; }
+
+/* ---- Telas ---- */
+.pn-tela {
+  position: absolute; inset: 0; z-index: 2; pointer-events: auto; display: flex; align-items: center; justify-content: center;
+  padding: calc(var(--st) + 14px) calc(var(--sr) + 20px) calc(var(--sb) + 14px) calc(var(--sl) + 20px);
+  background: radial-gradient(ellipse at 50% 45%, rgba(10, 32, 17, .5), rgba(6, 20, 11, .86)); animation: surgir .25s both;
+}
+.pn-tela[hidden] { display: none; }
+#painel .principal {
+  padding: 13px 42px 15px; border-radius: 20px; font: 400 40px/1 var(--titulo); color: var(--contorno); background: var(--banana);
+  border: 5px solid var(--contorno); box-shadow: 0 8px 0 var(--contorno), inset 0 4px 0 #fff3a0, inset 0 -5px 0 #f0a020;
+  white-space: nowrap; transition: transform .08s, box-shadow .08s;
+}
+#painel .principal:hover { background: #ffde66; }
+#painel .principal:active { transform: translateY(6px); box-shadow: 0 2px 0 var(--contorno), inset 0 4px 0 #fff3a0, inset 0 -5px 0 #f0a020; }
+
+.inicio { gap: clamp(20px, 4vw, 64px); }
+.arte { animation: cair .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+.cartaz { width: min(56vw, 112vh, 760px); height: auto; overflow: visible; font-family: var(--titulo); }
+.chamada { display: grid; justify-items: center; gap: clamp(12px, 3vh, 24px); }
+.lema { font-weight: 700; font-size: clamp(19px, 2.3vw, 29px); line-height: 1.15; text-align: center; }
+.lema em { font-style: normal; color: var(--banana); }
+.inicio .principal { font-size: clamp(40px, 5vw, 62px) !important; animation: chamar .5s .25s cubic-bezier(.3, 1.6, .5, 1) both; }
+.recorde { font-weight: 600; font-size: 19px; line-height: 1; }
+.recorde b { font: 400 23px/1 var(--titulo); color: var(--banana); margin-left: 4px; }
+
+.comandos { list-style: none; display: grid; grid-template-columns: auto auto; gap: 11px 14px; align-items: center; }
+.comandos li { display: contents; }
+.comandos span { justify-self: end; display: flex; gap: 4px; }
+.comandos b { font-weight: 600; font-size: 19px; line-height: 1; }
+.comandos .seta { width: 15px; height: 15px; }
+#painel .comandos .setas kbd { padding: 0 5px; }
+#painel .comandos .forte { background: var(--faixa); color: #fff; }
+#painel .so-toque { display: none; }
+#painel.com-toque .so-toque { display: flex; gap: 26px; justify-content: center; }
+#painel.com-toque .so-teclado { display: none; }
+.so-toque li { display: grid; justify-items: center; gap: 13px; }
+.so-toque span { justify-self: center; height: 46px; align-items: center; }
+.so-toque b { font-size: 17px; }
+.mini { display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 23px; border: 3px solid var(--contorno); }
+.mini.alav { background: radial-gradient(circle, var(--banana) 0 34%, var(--contorno) 36% 42%, rgba(255, 244, 214, .35) 44%); }
+.mini.tiro { background: var(--faixa); } .mini.tiro svg { width: 28px; }
+.mini.troca { width: 62px; background: var(--folha); } .mini.troca svg { width: 22px; }
+
+.fim { flex-direction: column; gap: 30px; background: radial-gradient(ellipse at 50% 45%, rgba(60, 14, 10, .45), rgba(20, 6, 5, .85)); }
+.carta {
+  position: relative; width: min(420px, 100%); padding: 20px 28px 22px; color: #2a2118; background: #fff8e4; border: 5px solid var(--contorno);
+  border-radius: 8px; box-shadow: 0 10px 0 rgba(6, 14, 8, .6); transform: rotate(-1.5deg); animation: cair .45s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.timbre { display: flex; justify-content: space-between; gap: 10px; padding-bottom: 8px !important; border-bottom: 3px solid #2a2118; font-weight: 700; font-size: min(15px, 3.6vw); line-height: 1.1; white-space: nowrap; }
+.timbre span { font-weight: 500; }
+.carta h2 { margin-top: 14px !important; font: 400 clamp(46px, 13vw, 62px)/1 var(--titulo); color: var(--faixa); text-align: center; -webkit-text-stroke: 9px var(--contorno); paint-order: stroke fill; }
+.motivo { margin-top: 6px !important; text-align: center; font-weight: 600; font-size: min(18px, 4.3vw); line-height: 1.2; }
+.carta dl { margin-top: 12px !important; }
+.carta dl div { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 0; font-size: 18px; line-height: 1.2; font-weight: 500; }
+.carta dl div + div { border-top: 2px dotted #cbb98f; }
+.carta dd { font-weight: 800; font-variant-numeric: tabular-nums; }
+.carta .total dt { font-weight: 700; font-size: 21px; }
+.carta .total dd { font: 400 36px/1 var(--titulo); }
+.carimbo {
+  position: absolute; right: -14px; bottom: -30px; padding: 7px 14px !important; font: 400 23px/1 var(--titulo); color: var(--faixa); background: #fff8e4;
+  border: 5px solid var(--faixa); border-radius: 10px; transform: rotate(-9deg); animation: carimbar .3s .45s cubic-bezier(.3, 1.5, .5, 1) both;
+}
+
+.pausa { flex-direction: column; gap: clamp(14px, 3.4vh, 28px); }
+.rosto { width: min(170px, 24vh); height: auto; animation: surgir .3s both; }
+.pausa h2 { font: 400 clamp(33px, 6vw, 62px)/1 var(--titulo); color: var(--banana); text-align: center; -webkit-text-stroke: .17em var(--contorno); paint-order: stroke fill; }
+
+@media (orientation: portrait) {
+  .inicio { flex-direction: column; gap: clamp(16px, 3.4vh, 34px); }
+  .cartaz { width: min(96vw, 58vh, 680px); }
+  .pn-aviso { top: 20%; }
+  .inicio .principal { font-size: 50px !important; }
+  .banana { width: 38px; height: 38px; }
+  .pn-pontos { font-size: 30px; }
+}
+@media (max-width: 480px) {
+  .arma { width: 51px; height: 51px; border-radius: 13px; } .arma > svg { width: 46px; height: 46px; }
+  .pn-armas { gap: 5px; } .arma.atual { margin: 0 3px; }
+  .pn-barra { gap: 7px; }
+  .municao { font-size: 13px; padding: 0 4px; min-width: 27px; }
+}
+/* Celular deitado: pouca altura. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .arma { width: 50px; height: 50px; border-radius: 13px; } .arma > svg { width: 45px; height: 45px; }
+  .pn-armas { gap: 5px; } .arma.atual { margin: 0 3px; }
+  .pn-arsenal { bottom: calc(var(--sb) + 10px); } .pn-nome { font-size: 15px; }
+  .pn-aviso { top: 11%; }
+  .cartaz { width: min(54vw, 112vh); }
+  .chamada { gap: 14px; } .inicio .principal { font-size: 42px !important; }
+  .comandos { gap: 6px 12px; } .comandos b { font-size: 17px; }
+  .fim { flex-direction: row; gap: 44px; } .carta { padding: 14px 24px 16px; }
+  .carta h2 { margin-top: 10px !important; font-size: 46px; } .carta dl { margin-top: 6px !important; } .carta dl div { padding: 3px 0; font-size: 17px; }
+}
+
+@keyframes pulsar { to { transform: scale(1.22) rotate(-6deg); } }
+@keyframes surgir { from { opacity: 0; } }
+@keyframes cair { from { opacity: 0; transform: translateY(-46px) scale(1.12) rotate(4deg); } }
+@keyframes chamar { from { opacity: 0; transform: scale(.6); } }
+@keyframes carimbar { from { opacity: 0; transform: scale(2.6) rotate(8deg); } }
+@keyframes avisar {
+  0% { opacity: 0; transform: scale(2.2) rotate(5deg); } 10% { opacity: 1; transform: scale(.94) rotate(-3deg); } 16% { transform: scale(1.03) rotate(-3deg); }
+  20%, 82% { opacity: 1; transform: scale(1) rotate(-3deg); } 100% { opacity: 0; transform: translateY(-34px) scale(.9) rotate(-3deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #painel *, #painel { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition: none !important; }
+  #painel .faixa { animation: surgir .1s both !important; }
+}

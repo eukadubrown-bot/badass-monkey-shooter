@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Teste do painel e do som</title>
+<link rel="stylesheet" href="../estilo.css">
+<style>
+  #teste { position: absolute; z-index: 9; left: 8px; top: 74px; width: 172px; max-height: calc(100% - 90px); overflow: auto; touch-action: pan-y;
+    display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; background: #000a; border-radius: 8px; }
+  #teste button, #abrir { font: 600 13px/1 sans-serif; padding: 7px 8px; border: 0; border-radius: 5px; background: #eee; color: #111; }
+  #teste input { width: 100%; } #teste label { font-size: 13px; width: 100%; }
+  body.limpo #teste { display: none; }
+</style></head>
+<body><canvas id="tela"></canvas><div id="painel"></div><div id="teste"></div>
+<script type="module">
+import { criarPainel } from '../js/painel.js';
+import { som, NOMES } from '../js/som.js';
+if (location.search.includes('limpo')) document.body.classList.add('limpo');
+// Fundo que imita a selva vista de cima.
+const c = document.getElementById('tela'), g = c.getContext('2d');
+function fundo() {
+  c.width = innerWidth; c.height = innerHeight; g.fillStyle = '#6fb24a'; g.fillRect(0, 0, c.width, c.height);
+  let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 150; i++) { g.fillStyle = ['#3d8a3a', '#2f7434', '#58a045', '#d9b36a', '#8fce5a'][i % 5]; g.beginPath(); g.arc(r() * c.width, r() * c.height, 12 + r() * 42, 0, 7); g.fill(); }
+}
+fundo(); addEventListener('resize', fundo);
+const p = window.p = criarPainel(); window.som = som;
+const ARM = [['pistola', 'Pistola de banana'], ['metralhadora', 'Metralhadora de coquinhos'], ['escopeta', 'Escopeta de abacaxi'], ['bazuca', 'Bazuca de coco'], ['zarabatana', 'Zarabatana'], ['raio', 'Raio tucano'], ['xpto', 'Coisa nova']];
+const lista = window.lista = (n) => ARM.slice(0, n).map(([id, nome], i) => ({ id, nome, cor: '#ffd23f', municao: i ? [0, 120, 14, 3, 25, 40, 9][i] : Infinity }));
+let n = 3, i = 0, vida = 5, pts = 1240, toque = false;
+const alternar = () => { som.mudo(!som.estaMudo()); p.somBotao(alternar, som.estaMudo()); };
+const jogo = () => { p.esconderTelas(); p.vida(vida, 5); p.pontos(pts); p.distancia(312); p.armas(lista(n), i); };
+const inicio = () => p.telaInicio(12480, () => { som.iniciar(); som.tocar('inicio'); som.musica(true); jogo(); });
+p.somBotao(alternar, som.estaMudo()); jogo(); inicio();
+addEventListener('keydown', (e) => { if (e.code === 'KeyP') p.pausa(true, jogo); });
+const B = {
+  inicio, jogo, pausa: () => p.pausa(true, jogo),
+  fim: () => p.telaFim({ pontos: 12480, recorde: 18200, distancia: 842, abates: 97 }, jogo),
+  'fim recorde': () => p.telaFim({ pontos: 21350, recorde: 21350, distancia: 1310, abates: 164, novoRecorde: true }, jogo),
+  onda: () => p.aviso('ONDA 2', '12 engravatados'), 'arma nova': () => p.aviso('METRALHADORA DE COQUINHOS', 'arma nova'),
+  dano: () => { vida = vida > 0 ? vida - 1 : 5; jogo(); p.dano(); }, '+pontos': () => { pts += 150; jogo(); },
+  '+arma': () => { n = n % 7 + 1; i = Math.min(i, n - 1); jogo(); }, trocar: () => { i = (i + 1) % n; jogo(); },
+  toque: () => p.toque(toque = !toque),
+  'música': () => { som.iniciar(); som.musica(true); }, 'sem música': () => som.musica(false),
+};
+const T = document.getElementById('teste');
+const por = (nome, f) => { const b = document.createElement('button'); b.textContent = nome; b.onclick = (e) => { f(); if (e.detail) b.blur(); }; T.append(b); };
+for (const k in B) por(k, B[k]);
+T.insertAdjacentHTML('beforeend', '<label>intensidade<input type="range" min="0" max="1" step=".05" value="0"></label>');
+T.querySelector('input').oninput = (e) => som.intensidade(+e.target.value);
+for (const nome of NOMES) por(`♪ ${nome}`, () => { som.iniciar(); som.tocar(nome); });
+window.B = B;
+</script></body></html>
