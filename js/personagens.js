@@ -2,8 +2,8 @@
 // Cada personagem é UM SkinnedMesh: partes rígidas fundidas numa geometria só, com cor por vértice,
 // presas a ossos. Um personagem = 1 draw call (+1 na sombra). Geometria, material e matrizes de
 // repouso são compartilhados entre as instâncias; só os ossos são de cada uma.
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
+import * as THREE from '../vendor/three.module.min.js';
+import { mergeGeometries } from '../vendor/addons/BufferGeometryUtils.js';
 
 const PI = Math.PI;
 const limitar = (x, a, b) => (x < a ? a : x > b ? b : x);

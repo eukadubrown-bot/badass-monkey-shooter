@@ -1,7 +1,7 @@
 // Armas de brinquedo da selva: definições, modelos, tiros, itens no chão e partículas.
 // Tudo que se repete é InstancedMesh com capacidade fixa; nada é alocado por quadro.
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
+import * as THREE from '../vendor/three.module.min.js';
+import { mergeGeometries } from '../vendor/addons/BufferGeometryUtils.js';
 
 // ------------------------------------------------------------------ definições
 // `abertura` é o ângulo total: com 1 projétil vira dispersão aleatória, com vários vira leque.

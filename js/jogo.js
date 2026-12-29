@@ -1,5 +1,5 @@
 // Laço principal: junta o macaco, a selva, os engravatados, as armas e a tela.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three.module.min.js';
 import { CFG } from './config.js';
 import { criarCamera } from './camera.js';
 import { criarEntrada } from './entrada.js';
@@ -251,6 +251,7 @@ if (matchMedia('(pointer: coarse)').matches) painel.toque(true);
 painel.telaInicio(lerRecorde(), comecar);
 document.addEventListener('visibilitychange', () => { if (document.hidden && jogo.fase === 'jogando') pausar(true); });
 requestAnimationFrame(quadro);
+requestAnimationFrame(() => window.jogoAbriu?.()); // tira a tela de carregamento do index.html
 
 if (parametros.has('teste')) window.__jogo = { jogo, pos, inimigos, itens, tiros, mundo, visao, estado, pegar, atualizar, vestirArma, idsArmas: ORDEM, CFG };
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

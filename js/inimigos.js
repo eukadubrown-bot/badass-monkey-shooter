@@ -1,5 +1,5 @@
 // O expediente dos engravatados: nascem fora da tela, cercam o macaco e batem de perto.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three.module.min.js';
 import { CFG } from './config.js';
 import { criarEngravatado } from './personagens.js';
 

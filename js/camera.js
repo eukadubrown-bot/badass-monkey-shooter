@@ -1,6 +1,6 @@
 // Câmera ultrawide vista de cima e o acabamento de miniatura:
 // desfoque tilt-shift, leve distorção de lente, cor de brinquedo e vinheta.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three.module.min.js';
 import { CFG } from './config.js';
 
 const VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
@@ -46,7 +46,7 @@ void main(){
 export function criarCamera(tela) {
   const renderer = new THREE.WebGLRenderer({ canvas: tela, antialias: false, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.88;
   renderer.info.autoReset = false;
@@ -55,8 +55,10 @@ export function criarCamera(tela) {
   const alvo = new THREE.Vector3(), foco = new THREE.Vector3(), aux = new THREE.Vector3();
   const M = CFG.miniatura;
 
-  const opcoes = { type: THREE.HalfFloatType, depthBuffer: false };
-  const rtCena = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+  // Aparelho sem alvo de meia precisão desenha em 8 bits, em vez de tela preta.
+  const tipo = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float') ? THREE.HalfFloatType : THREE.UnsignedByteType;
+  const opcoes = { type: tipo, depthBuffer: false };
+  const rtCena = new THREE.WebGLRenderTarget(4, 4, { type: tipo, samples: 4 });
   const rtA = new THREE.WebGLRenderTarget(4, 4, opcoes), rtB = new THREE.WebGLRenderTarget(4, 4, opcoes);
 
   const comuns = { uFoco: { value: 0.5 }, uFaixa: { value: M.faixa }, uTransicao: { value: M.transicao } };
@@ -114,9 +116,9 @@ export function criarCamera(tela) {
 
   // Aparelho lento: baixa a resolução aos poucos em vez de engasgar.
   function medir(ms) {
-    if (ms > 250) return;
+    if (ms > 1000) return;
     media += (ms - media) * 0.03; espera -= ms;
-    if (media > 24 && espera <= 0 && razao > 0.75) { razao = Math.max(0.75, razao - 0.25); espera = 2500; media = 18; redimensionar(); }
+    if (media > 24 && espera <= 0 && razao > 0.5) { razao = Math.max(0.5, razao - 0.25); espera = 2500; media = 18; redimensionar(); }
   }
 
   return {

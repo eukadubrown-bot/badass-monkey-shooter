@@ -13,13 +13,46 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="estilo.css">
-<script type="importmap">
-{"imports":{"three":"./vendor/three.module.min.js","three/addons/BufferGeometryUtils.js":"./vendor/addons/BufferGeometryUtils.js"}}
-</script>
+<style>
+#carga{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;
+background:#12301c;color:#fff6dc;font:700 20px/1.35 "Baloo 2",system-ui,sans-serif;text-align:center}
+#carga img{width:112px;height:112px;border-radius:26px}
+#carga small{font-size:13px;font-weight:400;opacity:.8;max-width:34em;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+#carga button{font:inherit;padding:10px 24px;border:3px solid #0c1a10;border-radius:14px;background:#ffcf33;color:#0c1a10}
+</style>
 </head>
 <body>
 <canvas id="tela"></canvas>
 <div id="painel"></div>
+<div id="carga"><img src="icon-192.png" alt=""><div id="carga-texto">Carregando a selva…</div><small id="carga-detalhe"></small></div>
+<script>
+// Se algo impedir o jogo de abrir, a tela diz o que foi. Escrito em JS antigo de propósito.
+(function () {
+  var aberto = false, falhou = false;
+  function $(id) { return document.getElementById(id); }
+  function falha(texto, detalhe) {
+    if (aberto || falhou) return;
+    falhou = true;
+    $('carga-texto').textContent = texto;
+    $('carga-detalhe').textContent = (detalhe || 'erro desconhecido') + ' | ' + navigator.userAgent;
+    var b = document.createElement('button');
+    b.textContent = 'Tentar de novo'; b.onclick = function () { location.reload(); };
+    $('carga').appendChild(b);
+  }
+  window.jogoAbriu = function () { aberto = true; var c = $('carga'); if (c) c.parentNode.removeChild(c); };
+  window.addEventListener('error', function (e) {
+    var alvo = e.target && e.target.src;
+    if (alvo && e.target.tagName !== 'SCRIPT') return;
+    falha('O jogo não conseguiu abrir.', alvo ? 'não carregou: ' + alvo : e.message + ' (' + String(e.filename).split('/').pop() + ':' + e.lineno + ')');
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) { falha('O jogo não conseguiu abrir.', String(e.reason && e.reason.message || e.reason)); });
+  var gl = null;
+  try { gl = document.createElement('canvas').getContext('webgl2'); } catch (x) {}
+  if (!gl) falha('Este navegador está sem gráficos 3D (WebGL 2).', 'Ative a aceleração de hardware ou abra no Chrome ou Safari atualizado');
+  else { var perder = gl.getExtension('WEBGL_lose_context'); if (perder) perder.loseContext(); }
+  setTimeout(function () { if (!aberto && !falhou) $('carga-detalhe').textContent = 'Está demorando mais que o normal. A primeira vez baixa o jogo inteiro.'; }, 12000);
+})();
+</script>
 <script type="module" src="js/jogo.js"></script>
 </body>
 </html>

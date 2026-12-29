@@ -2,8 +2,8 @@
 // Tudo nasce da semente + coordenada do bloco. A parte lógica (obstáculos) existe em volta
 // do jogador inteiro; a parte visual só existe onde a câmera enxerga, com folga.
 // Cada tipo de objeto é UM InstancedMesh global, reescrito quando o conjunto de blocos muda.
-import * as THREE from 'three';
-import { mergeVertices } from 'three/addons/BufferGeometryUtils.js';
+import * as THREE from '../vendor/three.module.min.js';
+import { mergeVertices } from '../vendor/addons/BufferGeometryUtils.js';
 import { CFG } from './config.js';
 
 const TAM = 12;               // lado do bloco

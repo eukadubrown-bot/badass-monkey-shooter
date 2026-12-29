@@ -1,6 +1,6 @@
 # Arquitetura e contrato entre módulos
 
-Jogo estático, sem build: módulos ES, Three.js em `vendor/` (importmap: `three` e `three/addons/BufferGeometryUtils.js`). Nada vem da internet em tempo de execução. Tudo é modelado e sintetizado em código (geometrias, texturas de canvas, WebAudio). Comentários e textos em português do Brasil.
+Jogo estático, sem build: módulos ES, Three.js em `vendor/` (importado por caminho relativo, sem importmap, para abrir também em Safari antigo). Nada vem da internet em tempo de execução. Tudo é modelado e sintetizado em código (geometrias, texturas de canvas, WebAudio). Comentários e textos em português do Brasil.
 
 ## Convenções
 - Chão jogável plano em `y = 0`. Plano do jogo: XZ. 1 unidade ≈ a altura de um caixote; macaco com ~1,4 de altura e raio 0,4; inimigo com ~1,5 e raio 0,4.
