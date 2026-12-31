@@ -292,9 +292,11 @@ function fazerMacaco() {
   return of.fechar(2, 0.7);
 }
 
-export function criarMacaco() {
-  moldeMacaco ??= fazerMacaco();
-  const { grupo, malha, b, lista } = instanciar(moldeMacaco, 'macaco');
+// `molde`: outro modelo com os mesmos nomes de ossos (ver macacos.js); sem ele, o do jogo.
+export function criarMacaco(molde) {
+  molde ??= moldeMacaco ??= fazerMacaco();
+  const vento = molde.vento || 0; // levanta as pontas de pano
+  const { grupo, malha, b, lista } = instanciar(molde, 'macaco');
   const mao = new THREE.Object3D(); mao.name = 'mao';
   mao.position.set(-0.12, 0.03, 0.55); b.bracoD.add(mao);
   const rabo = RABO.map((n) => b[n]), fitas = [FITA_E.map((n) => b[n]), FITA_D.map((n) => b[n])];
@@ -340,7 +342,7 @@ export function criarMacaco() {
     }
     for (let f = 0; f < 2; f++) for (let i = 0; i < 3; i++) {
       const w = rel * (3 + 13 * v) - i * 1.1 + f * 1.7;
-      fitas[f][i].rotation.set((i === 0 ? 0.28 * v - 0.4 * par : -0.12 * par) + (0.08 + 0.22 * v) * Math.sin(w), (0.05 + 0.16 * v) * Math.sin(w * 0.8 + 1), 0);
+      fitas[f][i].rotation.set((i === 0 ? 0.28 * v - 0.4 * par + vento : -0.12 * par + vento * 0.15) + (0.08 + 0.22 * v) * Math.sin(w), (0.05 + 0.16 * v) * Math.sin(w * 0.8 + 1), 0);
     }
     // Piscar de olhos; franze ao atirar
     pisca -= dt;
@@ -545,3 +547,6 @@ export function criarEngravatado(variante = 'comum') {
   reiniciar();
   return { grupo, animar, piscar, reiniciar };
 }
+
+// Ferramentas de escultura, usadas também por macacos.js
+export { Oficina, almofada, tubo, suave, mistura };
