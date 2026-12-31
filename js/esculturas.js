@@ -1,5 +1,6 @@
 // Lê os macacos esculpidos por ferramentas/esculpir.mjs e devolve um molde para criarMacaco().
 import * as THREE from '../vendor/three.module.min.js';
+import { criarPelagem } from './pelagem.js';
 
 let mat;
 // Pele com poros, pelo com fios, pano com trama. A rugosidade varia ponto a ponto e os detalhes somem
@@ -51,6 +52,7 @@ vec3 relevo(vec3 n, vec3 pv, vec2 dh) { vec3 sx = dFdx(pv), sy = dFdy(pv), r1 = 
     float fio = perto > 0.0 ? fios(vRep) : 0.5, mecha = mechas(vRep);
     tinta *= mix(1.0, mix(0.5, 1.42, mix(0.5, fio, perto) * 0.6 + mecha * 0.4), pelo);
     tinta = mix(tinta, tinta * vec3(1.16, 1.0, 0.82), pelo * mancha * 0.6);
+    tinta *= 1.0 - 0.6 * smoothstep(0.05, 0.4, vMateria.z) * pelo; // raiz escura por baixo da pelagem
     rug += pelo * (0.86 - 0.2 * fio * perto);
   }
   if (pano > 0.01) {
@@ -98,5 +100,5 @@ export async function carregarEscultura(id) {
   g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(idx) : idx, 1));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.7, 0), 2);
   const nomes = Object.keys(ossos);
-  return { material: materialEscultura(), geo: g, ossos, nomes, inversas: nomes.map((m) => new THREE.Matrix4().makeTranslation(-ossos[m][1], -ossos[m][2], -ossos[m][3])) };
+  return { pelagem: (malha) => criarPelagem(malha), material: materialEscultura(), geo: g, ossos, nomes, inversas: nomes.map((m) => new THREE.Matrix4().makeTranslation(-ossos[m][1], -ossos[m][2], -ossos[m][3])) };
 }

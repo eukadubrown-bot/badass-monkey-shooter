@@ -109,7 +109,7 @@ function assentar(of, argila, min, max, h, op = {}) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N.flat(), 3));
   g.setAttribute('color', new THREE.BufferAttribute(cor, 3)); g.setAttribute('lustro', new THREE.BufferAttribute(lu, 1)); g.setAttribute('materia', new THREE.BufferAttribute(mt, 3));
   g.setAttribute('skinIndex', new THREE.BufferAttribute(ix, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(pe, 4));
-  g.setIndex(idx); of.pecas.push(g); return n;
+  g.setIndex(idx); g.userData.argila = argila; of.pecas.push(g); return n;
 }
 
 // ================================================================ o macaco
@@ -285,6 +285,21 @@ function esculpir(M) {
     const larg = (t) => 0.036 + 0.036 * t;
     of.poe('raiz', tubo([abs('fitaE1'), abs('fitaE2'), abs('fitaE3'), [0.22, 1.05, -0.82]], larg, 0.012, 12, 8, [0.6, 0.8, 0], 0.04), VERM, [0, 0, 0], { cadeia: FITA_E });
     of.poe('raiz', tubo([abs('fitaD1'), abs('fitaD2'), abs('fitaD3'), [-0.19, 0.89, -0.7]], larg, 0.012, 12, 8, [-0.6, 0.8, 0], 0.04), VERM_ESC, [0, 0, 0], { cadeia: FITA_D });
+  }
+  // Comprimento do pelo (materia.z): some perto da pele e embaixo do pano, mais curto em sobrancelha, orelha e topete.
+  const comPelo = [C, a], panos = of.pecas.map((g) => g.userData.argila).filter((x) => x && !comPelo.includes(x)), iSobr = of.nomes.indexOf('sobr');
+  for (const g of of.pecas) if (comPelo.includes(g.userData.argila)) {
+    const P = g.attributes.position.array, N = g.attributes.normal.array, mt = g.attributes.materia.array, si = g.attributes.skinIndex.array, sw = g.attributes.skinWeight.array;
+    for (let v = 0; v < mt.length / 3; v++) {
+      const p = [0, 1, 2].map((i) => P[v * 3 + i]), n = [0, 1, 2].map((i) => N[v * 3 + i]); let L = mt[v * 3] > 0.2 ? 1 : 0;
+      if (L && g.userData.argila === C) {
+        let s = 0; for (let i = 0; i < 4; i++) if (si[v * 4 + i] === iSobr) s += sw[v * 4 + i];
+        L = mix(L, 0.3, s); if (p[1] > 1.3) L = mix(L, 0.62, lim((p[1] - 1.3) / 0.06, 0, 1)); L = mix(L, 0.5, lim((Math.abs(p[0]) - 0.31) / 0.05, 0, 1));
+      }
+      for (let t = 0; L > 0 && t <= 1.15; t += 0.115) { const q = p.map((x, i) => x + n[i] * t * 0.044); if (panos.some((o) => o.dist(...q) < 0.004)) L = Math.min(L, Math.max(0, t - 0.2)); }
+      if (L > 0) for (const o of panos) L = Math.min(L, 0.22 + Math.max(0, o.dist(...p)) / 0.05);
+      mt[v * 3 + 2] = L;
+    }
   }
   for (const g of of.pecas) if (!g.attributes.materia) { // peças avulsas: fitas são pano, o resto é liso
     const m = g.attributes.position.count, f = new Float32Array(m * 3); if (g.userData.pano) for (let i = 0; i < m; i++) f[i * 3 + 1] = 1; g.setAttribute('materia', new THREE.BufferAttribute(f, 3));

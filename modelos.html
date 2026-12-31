@@ -17,6 +17,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { criarMacaco } from './js/personagens.js';
 import { MODELOS, moldeDe } from './js/macacos.js';
 import { carregarEscultura } from './js/esculturas.js';
+import { VENTO, criarPelagem } from './js/pelagem.js';
 import { criarModeloArma, ORDEM } from './js/armas.js';
 const q = new URLSearchParams(location.search), limpo = q.has('limpo'); document.body.classList.toggle('limpo', limpo);
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(Math.min(2, devicePixelRatio)); document.body.prepend(r.domElement);
@@ -39,12 +40,12 @@ float ru(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.42, 0.85, mc);'); };
 chao.receiveShadow = true; chao.renderOrder = 2; c.add(chao);
 const k = new THREE.PerspectiveCamera(17, 1, 0.1, 60);
-let atual, reflexo, ang = (+(q.get('ang') ?? -32)) * Math.PI / 180, pose = q.get('pose') || 'parado', cam = q.get('cam') || 'frente', t = 0;
+let mostrado, camadas = matchMedia('(pointer: coarse)').matches ? 20 : 30, atual, reflexo, ang = (+(q.get('ang') ?? -32)) * Math.PI / 180, pose = q.get('pose') || 'parado', cam = q.get('cam') || 'frente', t = 0;
 const e = { vel: 0, corrida: 0, salto: -1, atirou: false, dano: false, morto: false, tempoMorto: 0 };
 function mostrar(id) {
   if (atual) c.remove(atual.grupo, reflexo.grupo);
-  const novo = () => { const m = criarMacaco(id === 'atual' ? undefined : toys[id] || moldeDe(id)); if (q.get('arma') !== '0') m.mao.add(criarModeloArma(ORDEM[0])); c.add(m.grupo); return m; };
-  atual = novo(); reflexo = novo(); reflexo.grupo.scale.y = -1; reflexo.grupo.traverse((o) => { o.castShadow = o.receiveShadow = false; });
+  const novo = (n) => { const m = criarMacaco(id === 'atual' ? undefined : toys[id] ? { ...toys[id], pelagem: (x) => criarPelagem(x, n) } : moldeDe(id)); if (q.get('arma') !== '0') m.mao.add(criarModeloArma(ORDEM[0])); c.add(m.grupo); return m; };
+  mostrado = id; atual = novo(camadas); reflexo = novo(8); reflexo.grupo.scale.y = -1; reflexo.grupo.traverse((o) => { o.castShadow = o.receiveShadow = false; });
   const M = MODELOS.find((m) => m.id === id), Y = TOYS.find((y) => y[0] === id); document.querySelector('#t b').textContent = M ? `${MODELOS.indexOf(M) + 1}. ${M.nome}` : 'O atual'; document.querySelector('#t span').textContent = M ? M.frase : 'como está no jogo hoje'; if (Y) { document.querySelector('#t b').textContent = Y[1]; document.querySelector('#t span').textContent = Y[2]; }
   for (const b of document.querySelectorAll('[data-m]')) b.classList.toggle('on', b.dataset.m === id);
 }
@@ -55,13 +56,18 @@ TOYS.forEach((y) => bt(y[1], () => mostrar(y[0]), y[0]));
 MODELOS.forEach((m, i) => bt(`${i + 1}. ${m.nome}`, () => mostrar(m.id), m.id)); bt('O atual', () => mostrar('atual'), 'atual');
 bt('Parado', () => pose = 'parado'); bt('Corre', () => pose = 'corre'); bt('Salta', () => pose = 'salta'); bt('Visto do jogo', () => cam = cam === 'cima' ? 'frente' : 'cima');
 let dedo = null; r.domElement.onpointerdown = (v) => dedo = v.clientX; addEventListener('pointerup', () => dedo = null); addEventListener('pointermove', (v) => { if (dedo !== null) { ang += (v.clientX - dedo) * 0.012; dedo = v.clientX; } });
-function passo(dt) { t += dt; e.vel = pose === 'corre' ? 1 : 0; e.corrida = e.vel; e.salto = pose === 'salta' ? (t % 1.3) / 0.58 : -1; if (e.salto > 1) e.salto = -1; atual.animar(dt, e); reflexo.animar(dt, e); }
+const VENTOS = [['Vento: brisa', 0.8], ['Vento: forte', 2], ['Sem vento', 0]]; let iv = 0; VENTO.forca.value = +(q.get('vento') ?? 0.8);
+bt(VENTOS[0][0], (ev) => { iv = (iv + 1) % 3; ev.target.textContent = VENTOS[iv][0]; VENTO.forca.value = VENTOS[iv][1]; });
+function passo(dt) { t += dt; VENTO.tempo.value = t; e.vel = pose === 'corre' ? 1 : 0; e.corrida = e.vel; e.salto = pose === 'salta' ? (t % 1.3) / 0.58 : -1; if (e.salto > 1) e.salto = -1; atual.animar(dt, e); reflexo.animar(dt, e); }
+// Aparelho lento: menos camadas de pelo, depois menos resolução.
+let quadros = 0, soma = 0, corte = 0;
+function medir(dt) { if (dt > 1.5 || ++quadros < 5) return; soma += dt; if (soma < 1.5) return; if (soma / (quadros - 4) > 0.03 && corte < 3) { corte++; if (corte === 1) camadas = 14; else r.setPixelRatio(corte === 2 ? 1 : 0.75); mostrar(mostrado); } quadros = soma = 0; window.corte = corte; }
 function desenha() {
   r.setSize(innerWidth, innerHeight); const a = innerWidth / innerHeight, l = a < 0.8 ? 0.8 / a : 1; k.aspect = a; k.updateProjectionMatrix();
   if (cam === 'rosto') { k.position.set(0, 1.12, 4.3 * l); k.lookAt(0, 1.03, 0); } else if (cam === 'cima') { k.position.set(0, 7.6 * l, 4.8 * l); k.lookAt(0, 0.7, 0); } else { const y = pose === 'salta' ? 0.95 : 0; k.position.set(0, 1.25 + y * 1.4, 7.4 * l); k.lookAt(0, 0.72 + y, 0); }
   atual.grupo.rotation.y = reflexo.grupo.rotation.y = ang; r.render(c, k); window.pronto = true;
 }
 mostrar(q.get('m') || TOYS[0][0]);
-if (q.has('t')) { const n = Math.round(+q.get('t') * 60); for (let i = 0; i < n; i++) passo(1 / 60); desenha(); window.tri = r.info.render.triangles; }
-else { let u = performance.now(); r.setAnimationLoop((n) => { const dt = Math.min(0.05, (n - u) / 1000); u = n; if (dedo === null) ang += dt * 0.35; passo(dt); desenha(); }); }
+if (q.has('t')) { const n = Math.round(+q.get('t') * 60); for (let i = 0; i < n; i++) passo(1 / 60); desenha(); window.tri = r.info.render.triangles; window.quadro = (n, dt, a) => { ang = a ?? ang; for (let i = 0; i < n; i++) passo(dt); desenha(); }; window.pose = (p) => pose = p; }
+else { let u = performance.now(); r.setAnimationLoop((n) => { medir((n - u) / 1000); const dt = Math.min(0.05, (n - u) / 1000); u = n; if (dedo === null) ang += dt * 0.35; passo(dt); desenha(); }); }
 </script></body></html>

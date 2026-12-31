@@ -302,6 +302,7 @@ export function criarMacaco(molde) {
   const mao = new THREE.Object3D(); mao.name = 'mao';
   mao.position.set(-0.12, 0.03, 0.55); b.bracoD.add(mao);
   const rabo = RABO.map((n) => b[n]), fitas = [FITA_E.map((n) => b[n]), FITA_D.map((n) => b[n])];
+  const pelos = molde.pelagem ? molde.pelagem(malha) : null;
   let rel = 0, fase = 0, v = 0, recuo = 0, tranco = 0, clarao = 0, pisca = 2, mortoAntes = false, cor = 0, ar = 0, arco = 0;
 
   function reiniciar() {
@@ -320,6 +321,7 @@ export function criarMacaco(molde) {
     if (e.dano) { tranco = 1; clarao = 0.09; }
     recuo *= Math.exp(-15 * dt); tranco *= Math.exp(-7 * dt); clarao -= dt;
     malha.material = clarao > 0 ? matClaraoBranco : matBase;
+    pelos?.animar(dt, v * (1 + 0.5 * cor), b.raiz.position.y, grupo.rotation.y, clarao > 0);
 
     const s = Math.sin(fase), pulo = Math.abs(s), par = 1 - v, resp = Math.sin(rel * 2.6);
     const sacode = Math.sin(rel * 48) * tranco;
