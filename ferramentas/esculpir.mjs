@@ -5,7 +5,9 @@ const THREE = await import('../vendor/three.module.min.js');
 const { Oficina, almofada, tubo } = await import('../js/personagens.js');
 
 const lim = (x, a, b) => (x < a ? a : x > b ? b : x), mix = (a, b, t) => a + (b - a) * t;
-const lin = (c) => { const k = new THREE.Color(c); return [k.r, k.g, k.b]; };
+// A cor carrega junto o tipo de material: [r, g, b, pelo, pano]. Sem nenhum dos dois é pele.
+const PELOS = new Set(), PANOS = new Set();
+const lin = (c) => { const k = new THREE.Color(c); return [k.r, k.g, k.b, +PELOS.has(c), +PANOS.has(c)]; };
 
 // ---------------- formas (devolvem função de distância)
 const elip = (c, r, rot) => {
@@ -46,7 +48,7 @@ class Argila {
     return d;
   }
   tudo(x, y, z) { // cor e pesos no ponto
-    let d = 1e3, c = [0, 0, 0], w = {};
+    let d = 1e3, c = [0, 0, 0, 0, 0], w = {};
     for (const v of this.v) {
       const e = v.f(x, y, z);
       if (v.t === 1) {
@@ -91,17 +93,21 @@ class Argila {
 
 function assentar(of, argila, min, max, h, op = {}) {
   const { P, N, idx } = argila.malha(min, max, h), n = P.length, g = new THREE.BufferGeometry();
-  const cor = new Float32Array(n * 3), ix = new Uint8Array(n * 4), pe = new Float32Array(n * 4), lu = new Float32Array(n).fill(op.lustro || 0);
+  const cor = new Float32Array(n * 3), ix = new Uint8Array(n * 4), pe = new Float32Array(n * 4), lu = new Float32Array(n), mt = new Float32Array(n * 3);
   P.forEach((p, v) => {
     const { c, w } = argila.tudo(...p), luz = 1 - (op.baixo ?? 0.2) * (0.5 - 0.5 * N[v][1]);
     // cavidades mais escuras, como tinta que escorre na peça
     const fundo = lim(argila.dist(p[0] + N[v][0] * 0.03, p[1] + N[v][1] * 0.03, p[2] + N[v][2] * 0.03) / 0.03, 0, 1), f = luz * mix(0.5, 1, fundo ** 0.8);
     for (let i = 0; i < 3; i++) cor[v * 3 + i] = c[i] * f;
+    lu[v] = op.umido ? op.umido(...p) : 0;
+    // quina saliente = onde o pano desbota e o pelo gasta
+    const quina = lim(argila.dist(p[0] - N[v][0] * 0.02, p[1] - N[v][1] * 0.02, p[2] - N[v][2] * 0.02) / -0.02, 0, 1);
+    mt[v * 3] = c[3]; mt[v * 3 + 1] = c[4]; mt[v * 3 + 2] = lim((0.97 - quina) * 5, 0, 1);
     const l = Object.entries(w).sort((a, b) => b[1] - a[1]).slice(0, 4), s = l.reduce((a, b) => a + b[1], 0);
     l.forEach(([o, q], i) => { ix[v * 4 + i] = of.nomes.indexOf(o); pe[v * 4 + i] = q / s; });
   });
   g.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N.flat(), 3));
-  g.setAttribute('color', new THREE.BufferAttribute(cor, 3)); g.setAttribute('lustro', new THREE.BufferAttribute(lu, 1));
+  g.setAttribute('color', new THREE.BufferAttribute(cor, 3)); g.setAttribute('lustro', new THREE.BufferAttribute(lu, 1)); g.setAttribute('materia', new THREE.BufferAttribute(mt, 3));
   g.setAttribute('skinIndex', new THREE.BufferAttribute(ix, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(pe, 4));
   g.setIndex(idx); of.pecas.push(g); return n;
 }
@@ -117,6 +123,7 @@ const ESTUDOS = {
 };
 
 function esculpir(M) {
+  PELOS.clear(); PANOS.clear(); [M.pelo, M.sobr].forEach((c) => PELOS.add(c)); [M.pano, M.cinto || VERM, VERM, VERM_ESC, ATADURA].forEach((c) => PANOS.add(c));
   const of = new Oficina({
     raiz: [null, 0, 0, 0], pernaE: ['raiz', 0.135, 0.3, 0], pernaD: ['raiz', -0.135, 0.3, 0], corpo: ['raiz', 0, 0.32, 0],
     bracoE: ['corpo', 0.24, 0.62, 0], bracoD: ['corpo', -0.24, 0.62, 0.02], cabeca: ['corpo', 0, 0.7, 0],
@@ -125,6 +132,7 @@ function esculpir(M) {
     fitaE1: ['cabeca', 0.03, 1.13, -0.33], fitaE2: ['fitaE1', 0.1, 1.13, -0.48], fitaE3: ['fitaE2', 0.16, 1.09, -0.64],
     fitaD1: ['cabeca', -0.03, 1.12, -0.33], fitaD2: ['fitaD1', -0.09, 1.07, -0.46], fitaD3: ['fitaD2', -0.14, 0.98, -0.58],
   }, true);
+  const poe = of.poe.bind(of); of.poe = (o, g, c, p, op) => { poe(o, g, c, p, op); of.pecas.at(-1).userData.pano = PANOS.has(c) && !(op && op.lustro); return of; };
   const rel = (o, x, y, z) => { const b = of.ossos[o]; return [x - b[1], y - b[2], z - b[3]]; }, abs = (n) => of.ossos[n].slice(1);
   const lados = [1, -1], F = M.pelo, S = M.pele;
 
@@ -194,7 +202,10 @@ function esculpir(M) {
     of.poe('olhos', almofada(0.0095, 0.0095, 0.006, 2, 8), '#ffffff', rel('olhos', s * 0.106 + 0.014, 1.012, 0.321), { baixo: 0 });
     for (const r of [0.8, -0.8]) of.poe('xis', almofada(0.018, 0.075, 0.02, 2.5, 8), PRETO, rel('xis', s * 0.128, 1.0, 0.3), { r: [0, 0, r] });
   }
-  const nCab = assentar(of, C, [-0.62, 0.66, -0.4], [0.62, 1.5, 0.5], 0.0135);
+  const nCab = assentar(of, C, [-0.62, 0.66, -0.4], [0.62, 1.5, 0.5], 0.0135, { umido: (x, y, z) => { // só o nariz e o beiço brilham de úmidos
+    const e = (c, r) => lim(1.6 - 1.6 * Math.hypot((x - c[0]) / r[0], (y - c[1]) / r[1], (z - c[2]) / r[2]), 0, 1);
+    return 0.42 * Math.max(e([0, 0.955, 0.4], [0.1, 0.06, 0.09]), e([0, 0.815, 0.36], [0.2, 0.05, 0.13]) * 0.8);
+  } });
 
   // ---- corpo atarracado, mãozonas e pezões
   const a = new Argila(), T = elip([0, 0.47, -0.01], [0.225, 0.26, 0.19]), B = elip([0, 0.4, 0.05], [0.222, 0.19, 0.195]);
@@ -275,6 +286,9 @@ function esculpir(M) {
     of.poe('raiz', tubo([abs('fitaE1'), abs('fitaE2'), abs('fitaE3'), [0.22, 1.05, -0.82]], larg, 0.012, 12, 8, [0.6, 0.8, 0], 0.04), VERM, [0, 0, 0], { cadeia: FITA_E });
     of.poe('raiz', tubo([abs('fitaD1'), abs('fitaD2'), abs('fitaD3'), [-0.19, 0.89, -0.7]], larg, 0.012, 12, 8, [-0.6, 0.8, 0], 0.04), VERM_ESC, [0, 0, 0], { cadeia: FITA_D });
   }
+  for (const g of of.pecas) if (!g.attributes.materia) { // peças avulsas: fitas são pano, o resto é liso
+    const m = g.attributes.position.count, f = new Float32Array(m * 3); if (g.userData.pano) for (let i = 0; i < m; i++) f[i * 3 + 1] = 1; g.setAttribute('materia', new THREE.BufferAttribute(f, 3));
+  }
   return { molde: of.fechar(2, 0.7), nCab, nCorpo };
 }
 
@@ -285,6 +299,7 @@ function gravar(id, { geo, ossos }) {
   for (let v = 0; v < n; v++) {
     for (let i = 0; i < 3; i++) { pos[v * 4 + i] = Math.round(A.position.array[v * 3 + i] / q); nor[v * 4 + i] = Math.round(A.normal.array[v * 3 + i] * 127); }
     k.setRGB(...[0, 1, 2].map((i) => lim(A.color.array[v * 3 + i], 0, 1))).convertLinearToSRGB(); cor.set([k.r * 255, k.g * 255, k.b * 255, A.lustro.array[v] * 255].map(Math.round), v * 4);
+    pos[v * 4 + 3] = Math.round(A.materia.array[v * 3] * 255) * 128 + Math.round(A.materia.array[v * 3 + 1] * 127); nor[v * 4 + 3] = Math.round(A.materia.array[v * 3 + 2] * 127);
     let s = 0; for (let i = 3; i > 0; i--) { sw[v * 4 + i] = Math.round(A.skinWeight.array[v * 4 + i] * 255); s += sw[v * 4 + i]; } sw[v * 4] = 255 - s;
   }
   let cab = JSON.stringify({ n, i: idx.length, q, ossos }); while (Buffer.byteLength(cab) % 4) cab += ' ';

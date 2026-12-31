@@ -295,6 +295,8 @@ function fazerMacaco() {
 // `molde`: outro modelo com os mesmos nomes de ossos (ver macacos.js); sem ele, o do jogo.
 export function criarMacaco(molde) {
   molde ??= moldeMacaco ??= fazerMacaco();
+  materiais();
+  const matBase = molde.material || matMassinha;
   const vento = molde.vento || 0; // levanta as pontas de pano
   const { grupo, malha, b, lista } = instanciar(molde, 'macaco');
   const mao = new THREE.Object3D(); mao.name = 'mao';
@@ -304,7 +306,7 @@ export function criarMacaco(molde) {
 
   function reiniciar() {
     rel = fase = v = recuo = tranco = clarao = cor = ar = arco = 0; pisca = 2; mortoAntes = false;
-    malha.material = matMassinha; repouso(lista); b.xis.scale.setScalar(0.0001);
+    malha.material = matBase; repouso(lista); b.xis.scale.setScalar(0.0001);
   }
 
   function animar(dt, e) {
@@ -317,7 +319,7 @@ export function criarMacaco(molde) {
     if (e.atirou) recuo = 1;
     if (e.dano) { tranco = 1; clarao = 0.09; }
     recuo *= Math.exp(-15 * dt); tranco *= Math.exp(-7 * dt); clarao -= dt;
-    malha.material = clarao > 0 ? matClaraoBranco : matMassinha;
+    malha.material = clarao > 0 ? matClaraoBranco : matBase;
 
     const s = Math.sin(fase), pulo = Math.abs(s), par = 1 - v, resp = Math.sin(rel * 2.6);
     const sacode = Math.sin(rel * 48) * tranco;
